@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 72b1a4ec0f75b474aa48c30779461c35, type: 3}
+  m_Name: Sniper
+  m_EditorClassIdentifier: Assembly-CSharp::CardDefinition
+  displayName: Sniper
+  description: "+60% bullet speed\n+1 damage, +25% more\n-30% fire rate"
+  color: {r: 1, g: 0.82, b: 0.45, a: 1}
+  bulletDamageMult: 1.25
+  moveSpeedMult: 1
+  hullTurnMult: 1
+  dashCooldownMult: 1
+  dashDurationMult: 1
+  fireRateMult: 0.7
+  bulletSpeedMult: 1.6
+  bulletDamageAdd: 1
+  maxHealthAdd: 0
+  bulletBounces: 0
+  bulletPierce: 0
+  extraBullets: 0
+  maxMines: 0
+  regenPerSecond: 0
+  homingTurnRate: 0
+  dashShockwave: 0
+  overcharge: 0

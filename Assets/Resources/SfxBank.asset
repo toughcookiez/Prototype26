@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 06b0b87b7b9b0bf48a97936ee47b0b72, type: 3}
+  m_Name: SfxBank
+  m_EditorClassIdentifier: Assembly-CSharp::SfxBank
+  charge:
+  - {fileID: 8300000, guid: 19de80e44a22d864a9b74e699f596693, type: 3}
+  - {fileID: 8300000, guid: 4e7f930cad9ad664bb0ed15b53d9ba78, type: 3}
+  - {fileID: 8300000, guid: 810ee7bc40de82449bc616ec3ab86a7b, type: 3}
+  - {fileID: 8300000, guid: c20e962cf330555429a8f92233506d16, type: 3}
+  dash:
+  - {fileID: 8300000, guid: 255bd6c9f19d6c745a09b34b5d725543, type: 3}
+  - {fileID: 8300000, guid: c32191862e0ceb042b5783e1803d8c97, type: 3}
+  bounce:
+  - {fileID: 8300000, guid: 1e2d3e53c1c266a4992a8cf449a87a52, type: 3}
+  - {fileID: 8300000, guid: e77a4690a2764634088021b8fc376492, type: 3}
+  hitWall:
+  - {fileID: 8300000, guid: 6233e991cfae9734d8b0f75ee1a3cf35, type: 3}
+  - {fileID: 8300000, guid: 55dfdfaac811b6941b9b696e2e36aaed, type: 3}
+  - {fileID: 8300000, guid: 1c701b7140afdc6428446169ee7bfd5b, type: 3}
+  - {fileID: 8300000, guid: 5593c84fa560bc84eac246b78eeedf80, type: 3}
+  - {fileID: 8300000, guid: a24bfd85c75fe5448bbacad495c0d51e, type: 3}
+  - {fileID: 8300000, guid: 1c7aff0221659504ab24f1de90fefb57, type: 3}
+  - {fileID: 8300000, guid: 715b511cd5946e7469447e92692dbfce, type: 3}
+  - {fileID: 8300000, guid: 3553959e9eb0ff342ae492ee5f20a01e, type: 3}
+  explosion:
+  - {fileID: 8300000, guid: 24ecb2963634fcc42ba2877312126cd8, type: 3}
+  tankHit:
+  - {fileID: 8300000, guid: b1425fb8445e8394985477f823c79c0e, type: 3}
+  music:
+  - {fileID: 8300000, guid: 195dbdec999d58449ad0ef504c7b0335, type: 3}
+  menuMusic:
+  - {fileID: 8300000, guid: 11eef79bd4606ae4bb16b46d4a1b49f5, type: 3}
+  boxHit:
+  - {fileID: 8300000, guid: f5200ebeb0feeff459d38dc8b37c76f5, type: 3}
+  cardHover:
+  - {fileID: 8300000, guid: f95a4a08da566cd42ad0374085d8cc17, type: 3}
+  cardSelect:
+  - {fileID: 8300000, guid: 158dc105539bd614ca5e659b9ce3bd66, type: 3}
+  teleport:
+  - {fileID: 8300000, guid: 244836ac34529c542b712ab6ce7837c0, type: 3}
+  drumRoll:
+  - {fileID: 8300000, guid: f177b1a556e28854ab1200a3912f713d, type: 3}
+  victory:
+  - {fileID: 8300000, guid: 162d2c0934ee8744383e9ac62d27ebba, type: 3}

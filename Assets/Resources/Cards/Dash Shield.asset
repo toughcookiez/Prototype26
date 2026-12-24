@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 72b1a4ec0f75b474aa48c30779461c35, type: 3}
+  m_Name: Dash Shield
+  m_EditorClassIdentifier: Assembly-CSharp::CardDefinition
+  displayName: Dash Shield
+  description: 'Immune to damage while dashing
+
+    Dash recharges 25% slower'
+  color: {r: 0.55, g: 0.7, b: 0.95, a: 1}
+  moveSpeedMult: 1
+  hullTurnMult: 1
+  dashCooldownMult: 1.25
+  dashDurationMult: 1
+  fireRateMult: 1
+  bulletSpeedMult: 1
+  bulletDamageMult: 1
+  bulletDamageAdd: 0
+  maxHealthAdd: 0
+  bulletBounces: 0
+  bulletPierce: 0
+  extraBullets: 0
+  maxMines: 0
+  regenPerSecond: 0
+  homingTurnRate: 0
+  dashRam: 0
+  overcharge: 0
+  dashShield: 1
+  dashFire: 0
