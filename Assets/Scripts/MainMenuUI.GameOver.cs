@@ -106,6 +106,7 @@ public partial class MainMenuUI
 
         bannerTitle = Rect(parent, "Title", new Vector2(0, 60), new Vector2(1700, 170));
         var title = AddText(bannerTitle, text, Mathf.RoundToInt(WinnerFontSize(text.Replace(" WINS!", "")) * 150f / 140f), FontStyle.Bold, color);
+        title.material = null;   // the "X WINS!" banner keeps the normal retro look
         var shadow = title.gameObject.AddComponent<Shadow>();
         shadow.effectColor = new Color(0, 0, 0, 0.7f); shadow.effectDistance = new Vector2(0, -10);
         var outline = title.gameObject.AddComponent<Outline>();
@@ -308,6 +309,7 @@ public partial class MainMenuUI
         winnerTank.root.localScale = Vector3.zero;
 
         var title = AddText(Rect(parent, "Winner", new Vector2(0, 20), new Vector2(1700, 160)), winLabel + " WINS!", WinnerFontSize(winLabel), FontStyle.Bold, winnerColor);
+        title.material = null;   // keeps the normal retro look
         var shadow = title.gameObject.AddComponent<Shadow>();
         shadow.effectColor = new Color(0, 0, 0, 0.6f); shadow.effectDistance = new Vector2(0, -8);
         AddText(Rect(parent, "Result", new Vector2(0, -80), new Vector2(1500, 70)), iWon ? "VICTORY!" : "BETTER LUCK NEXT TIME", 56, FontStyle.Bold,
