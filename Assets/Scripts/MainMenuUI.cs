@@ -130,6 +130,7 @@ public partial class MainMenuUI : MonoBehaviour
         titleRect = Rect(root.transform, "Title", new Vector2(0, 260), new Vector2(1500, 220));
         var title = AddText(titleRect, $"<color=#{ColorUtility.ToHtmlStringRGB(Cyan)}>T.<size=28> </size>A.</color><color=#{ColorUtility.ToHtmlStringRGB(Magenta)}>N.K</color>",
             170, FontStyle.Bold, Color.white);
+        title.material = null;   // the game title keeps the normal look (all other text uses the RetroText shader)
         var shadow = title.gameObject.AddComponent<Shadow>();
         shadow.effectColor = new Color(0, 0, 0, 0.55f); shadow.effectDistance = new Vector2(0, -10);
         var outline = title.gameObject.AddComponent<Outline>();
@@ -761,8 +762,26 @@ public partial class MainMenuUI : MonoBehaviour
     /// Makes text survive the retro shader (it pixelates the screen to ~270 lines and adds cyan edge glow): light colours are
     /// pushed toward white, and every text gets a thick, fully opaque outline that contrasts with it (dark for light text, pale
     /// for dark text). Only text colours and outline colours are touched.
+    static Material textMaterial;
+
+    /// The UI/RetroText material: text drawn with it is left alone by the Retro full-screen pass (no posterizing or neon glow).
+    /// Assets/Resources/RetroText.mat is made by Editor/RetroTextSetup.cs; null if neither it nor the shader can be found.
+    public static Material RetroTextMaterial()
+    {
+        if (textMaterial != null) return textMaterial;
+        textMaterial = Resources.Load<Material>("RetroText");
+        if (textMaterial == null)
+        {
+            var sh = Shader.Find("UI/RetroText");
+            if (sh != null) textMaterial = new Material(sh) { name = "RetroText (runtime)" };
+        }
+        return textMaterial;
+    }
+
     public static void Readable(Text t)
     {
+        var tm = RetroTextMaterial();
+        if (tm != null) t.material = tm;
         var c = t.color;
         float lum = 0.3f * c.r + 0.59f * c.g + 0.11f * c.b;
         if (lum > 0.5f) { float a = c.a; c = Color.Lerp(c, Color.white, 0.35f); c.a = a; t.color = c; }
