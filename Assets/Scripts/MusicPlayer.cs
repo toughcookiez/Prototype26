@@ -21,6 +21,8 @@ public class MusicPlayer : MonoBehaviour
     float duck;                   // 1 while the lobby countdown is running
     float silence;                // 1 on the game over screen (no music at all)
     const float CountdownLevel = 0.3f;   // menu music volume during the countdown (fraction of normal)
+    float intro = 1f;             // 1 while the Qubit splash is showing (no music yet), then fades to 0
+    const float IntroFadeSpeed = 1.2f;   // how quickly the music fades in once the splash is gone
     bool wasChoosing;
 
     static MusicPlayer active;
@@ -94,11 +96,12 @@ public class MusicPlayer : MonoBehaviour
         bool counting = (MatchManager.Instance != null && MatchManager.Instance.Countdown.Value > 0);
         duck = Mathf.MoveTowards(duck, counting ? 1f : 0f, Time.unscaledDeltaTime * 4f);
         silence = Mathf.MoveTowards(silence, MainMenuUI.GameOverOpen ? 1f : 0f, Time.unscaledDeltaTime * 3f);
+        intro = Mathf.MoveTowards(intro, QubitSplash.Active ? 1f : 0f, Time.unscaledDeltaTime * IntroFadeSpeed);   // music waits for the splash
 
         if (menu != null)
         {
             menu.mute = mute;
-            menu.volume = MenuVolume * menuMix * Mathf.Lerp(1f, CountdownLevel, duck) * (1f - silence);
+            menu.volume = MenuVolume * menuMix * Mathf.Lerp(1f, CountdownLevel, duck) * (1f - silence) * (1f - intro);
             Drive(menu);   // (the options volume is applied inside Drive, after the on/off decision)
         }
 
@@ -112,7 +115,7 @@ public class MusicPlayer : MonoBehaviour
             // Interpolate the cutoff on a log scale so the sweep sounds even
             filter.cutoffFrequency = Mathf.Exp(Mathf.Lerp(Mathf.Log(OpenCutoff), Mathf.Log(MuffledCutoff), muffle));
             game.mute = mute;
-            game.volume = Mathf.Lerp(GameVolume, MuffledVolume, muffle) * (1f - menuMix) * (1f - silence);
+            game.volume = Mathf.Lerp(GameVolume, MuffledVolume, muffle) * (1f - menuMix) * (1f - silence) * (1f - intro);
             Drive(game);
         }
     }
