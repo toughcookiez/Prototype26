@@ -15,3 +15,15 @@ To test:
 4. For a standalone build, put a `steam_appid.txt` containing `3999910` next to the .exe.
 
 If Steam isn't running, the game falls back to the local-network lobby codes (typing an IP always uses the local path).
+
+## Achievements
+
+Code: `Assets/Scripts/Achievements.cs`. The server works out what happened and tells the right player's client to unlock it on their own Steam account.
+Create these in the Steamworks partner site (Stats & Achievements) with exactly these API names:
+
+ACH_FIRST_BLOOD, ACH_MATCH_POINT, ACH_FLAWLESS, ACH_COMEBACK, ACH_DOWN_TO_THE_WIRE, ACH_ROOKIE (10 wins), ACH_SERGEANT (50 wins),
+ACH_VETERAN (100 wins), ACH_STREAK, ACH_RICOCHET, ACH_TRIPLE_BANK, ACH_SELF_TERMINATION, ACH_POINT_BLANK, ACH_LONG_HAUL,
+ACH_UNTOUCHABLE, ACH_CLOSE_CALL, ACH_SHARPSHOOTER, ACH_LANDMINE, ACH_FULLY_CHARGED, ACH_COLLECTOR, ACH_FULL_DECK
+
+Optional integer stat `total_wins` (match wins). If it is missing, the win count is kept in PlayerPrefs instead.
+Thresholds (streak length, times, hit counts) are constants at the top of `Achievements.cs`.

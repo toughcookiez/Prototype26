@@ -82,7 +82,7 @@ public class TankMines : NetworkBehaviour
         {
             var hp = c.GetComponentInParent<TankHealth>();
             if (hp == null || !hp.IsAlive || !done.Add(hp)) continue;   // the owner's own tank is hurt too
-            hp.ServerTakeDamage(damage);
+            hp.ServerTakeDamage(damage, new HitInfo { attacker = OwnerClientId, source = HitSource.Mine });
         }
         DetonateRpc(id, pos);
     }

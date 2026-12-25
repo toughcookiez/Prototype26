@@ -176,7 +176,10 @@ public class TankHealth : NetworkBehaviour
     }
 
     // ---- Server API ----
-    public void ServerTakeDamage(float amount)
+    /// True once this tank has lost health in the current round (for the Untouchable achievement).
+    public bool DamagedThisRound { get; private set; }
+
+    public void ServerTakeDamage(float amount, HitInfo hit = default)
     {
         if (!IsServer || !IsAlive) return;
 
@@ -188,7 +191,12 @@ public class TankHealth : NetworkBehaviour
         }
 
         Health.Value = Mathf.Max(0f, Health.Value - amount);
-        if (Health.Value <= 0f && MatchManager.Instance != null) MatchManager.Instance.ServerOnTankDied();
+        DamagedThisRound = true;
+        if (Health.Value <= 0f)
+        {
+            Achievements.ServerOnKill(hit, OwnerClientId);   // before the round logic, which may end the match
+            if (MatchManager.Instance != null) MatchManager.Instance.ServerOnTankDied();
+        }
     }
 
     /// A hit bounced off the dash shield: a flash of cyan on every screen.
@@ -204,6 +212,7 @@ public class TankHealth : NetworkBehaviour
     public void ServerRespawn()
     {
         if (!IsServer) return;
+        DamagedThisRound = false;
         Health.Value = MaxHealth;
         RespawnRpc(MatchManager.SpawnPoint(OwnerClientId));
     }

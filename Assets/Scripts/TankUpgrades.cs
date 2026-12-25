@@ -50,7 +50,11 @@ public class TankUpgrades : NetworkBehaviour
 
     public override void OnNetworkDespawn() => cards.OnListChanged -= OnCardsChanged;
 
-    void OnCardsChanged(NetworkListEvent<int> e) => Recompute();
+    void OnCardsChanged(NetworkListEvent<int> e)
+    {
+        Recompute();
+        if (IsOwner && e.Type == NetworkListEvent<int>.EventType.Add) Achievements.OnCardPicked(CardLibrary.Get(e.Value));
+    }
 
     void Recompute()
     {

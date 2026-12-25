@@ -14,6 +14,11 @@ public class Bullet : MonoBehaviour
     float lifeLeft, size, fizzleTime;
     bool dying;     // true once the bullet is vanishing (it no longer hits anything)
     bool bounced;   // once a bullet has ricocheted it can hit its own shooter
+    int bounceCount;
+    bool resolved;  // server: the shot has been reported as a hit or a miss (Sharpshooter)
+    TankHealth[] tankCache; float tankCacheTime;   // server: for the Close Call check
+    TankHealth closeTank; float closeDist; bool closeAwarded;
+    const float CloseCallRange = 1.3f;
     float homingRate, retargetTimer;
     Rigidbody2D rb;
     TankHealth target;
@@ -173,6 +178,7 @@ public class Bullet : MonoBehaviour
         lifeLeft -= Time.deltaTime;
         if (lifeLeft <= 0f) { Fizzle(); return; }
         if (homingRate > 0f) Home();
+        CheckCloseCall();
 
         // Face the way we're flying (the regular bullet is a stretched shell)
         Vector2 v = rb.linearVelocity;
@@ -193,6 +199,7 @@ public class Bullet : MonoBehaviour
     /// Ran out of time: the bullet quietly shrinks away.
     void Fizzle()
     {
+        Resolve(false);
         dying = true;
         ReleaseTrail();
         rb.linearVelocity = Vector2.zero;
@@ -203,9 +210,59 @@ public class Bullet : MonoBehaviour
     void Pop()
     {
         if (dying) return;
+        Resolve(false);   // (does nothing if this bullet already hit a tank)
         Fx.Burst(transform.position, 7, new Color(1f, 0.85f, 0.2f), 3.5f, Mathf.Max(0.4f, size / 0.25f * 0.45f));
         ReleaseTrail();
         Destroy(gameObject);
+    }
+
+    // ---- Achievements (server's copy of the bullet only) ----
+
+    /// The client id of whoever fired this bullet (ulong.MaxValue if unknown).
+    ulong ShooterId => owner != null && owner.TryGetComponent(out NetworkObject no) ? no.OwnerClientId : ulong.MaxValue;
+
+    /// The bullet is finished: tell the achievements whether it hit the opponent (only the first call counts).
+    void Resolve(bool hitOpponent)
+    {
+        if (resolved) return;
+        resolved = true;
+        var nm = NetworkManager.Singleton;
+        if (nm != null && nm.IsServer) Achievements.ServerShotResult(ShooterId, hitOpponent);
+    }
+
+    /// Close Call: the bullet came toward a dashing tank, got within CloseCallRange and flew past without hitting it.
+    void CheckCloseCall()
+    {
+        var nm = NetworkManager.Singleton;
+        if (closeAwarded || nm == null || !nm.IsServer) return;
+
+        if (tankCache == null || Time.time - tankCacheTime > 0.5f)
+        {
+            tankCache = FindObjectsByType<TankHealth>(FindObjectsSortMode.None);
+            tankCacheTime = Time.time;
+        }
+
+        foreach (var t in tankCache)
+        {
+            if (t == null || !t.IsAlive || alreadyHit.Contains(t) || (t.gameObject == owner && !bounced)) continue;
+            Vector2 to = (Vector2)t.transform.position - rb.position;
+            float d = to.magnitude;
+
+            if (closeTank == null)
+            {
+                if (d < CloseCallRange && t.TryGetComponent(out TankController tc) && tc.IsDashingNow && Vector2.Dot(rb.linearVelocity, to) > 0f) { closeTank = t; closeDist = d; }
+            }
+            else if (closeTank == t)
+            {
+                if (d < closeDist) closeDist = d;
+                else if (d > closeDist + 0.05f)   // it has passed its closest point without hitting
+                {
+                    closeAwarded = true;
+                    Achievements.ServerCloseCall(t.OwnerClientId);
+                    return;
+                }
+            }
+        }
     }
 
     void Home()
@@ -248,7 +305,14 @@ public class Bullet : MonoBehaviour
             if (!alreadyHit.Add(hp)) return;     // a piercing bullet only hits each tank once
             if (power > 0f) Sfx.Explosion(0.7f + 0.3f * power);   // charged shots go bang on a tank too
             var nm = NetworkManager.Singleton;
-            if (nm != null && nm.IsServer) hp.ServerTakeDamage(damage);
+            if (nm != null && nm.IsServer)
+            {
+                Resolve(hp.gameObject != owner);   // report the hit before the damage, which may end the match
+                hp.ServerTakeDamage(damage, new HitInfo
+                {
+                    attacker = ShooterId, source = HitSource.Bullet, bounces = bounceCount, fullCharge = power >= 0.99f,
+                });
+            }
             if (pierceLeft > 0) { pierceLeft--; return; }
             Pop();
             return;
@@ -301,6 +365,7 @@ public class Bullet : MonoBehaviour
         transform.position = pos;
         rb.linearVelocity = Vector2.Reflect(vel, normal);
         bouncesLeft--;
+        bounceCount++;
         bounced = true;
     }
 }

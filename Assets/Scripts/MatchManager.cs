@@ -28,6 +28,8 @@ public class MatchManager : NetworkBehaviour
     [System.NonSerialized] public int[] CurrentOffer;   // not serialized: Unity would turn a null array into an empty one in the scene
 
     bool roundOver;
+    float roundStart;                    // server: when the current round began (Point Blank / Long Haul)
+    int worstDeficit0, worstDeficit1;    // server: the most points each side has trailed by this match (Comeback)
     readonly Dictionary<ulong, int[]> offers = new Dictionary<ulong, int[]>();   // server only
 
     // Where a player starts: the current level's spawn points (the host is client 0), or the default corners
@@ -86,10 +88,13 @@ public class MatchManager : NetworkBehaviour
     {
         // A brand new match: no points, no cards
         Score0.Value = 0; Score1.Value = 0;
+        worstDeficit0 = worstDeficit1 = 0;
+        Achievements.ServerResetMatch();
         GameOverWinner.Value = -1;
         GameStarted.Value = true;
         Winner.Value = -1;
         roundOver = false;
+        roundStart = Time.time;
         foreach (var t in FindObjectsByType<TankHealth>(FindObjectsSortMode.None))
         {
             if (t.TryGetComponent(out TankMines mines)) mines.ServerClearMines();
@@ -142,8 +147,11 @@ public class MatchManager : NetworkBehaviour
         if (alive == 1)
         {
             int slot = SlotOf(last.OwnerClientId);
+            Achievements.ServerOnRoundWon(last.OwnerClientId, Time.time - roundStart, !last.DamagedThisRound);
             if (slot == 0) Score0.Value++; else Score1.Value++;
-            if (ScoreOf(slot) >= WinScore) { GameOverWinner.Value = slot; return; }
+            worstDeficit0 = Mathf.Max(worstDeficit0, Score1.Value - Score0.Value);
+            worstDeficit1 = Mathf.Max(worstDeficit1, Score0.Value - Score1.Value);
+            if (ScoreOf(slot) >= WinScore) { GameOverWinner.Value = slot; SendMatchResults(slot); return; }
         }
         StartCoroutine(EndRound());
     }
@@ -200,6 +208,7 @@ public class MatchManager : NetworkBehaviour
         }
         Winner.Value = -1;
         roundOver = false;
+        roundStart = Time.time;
     }
 
     int[] RandomOffer()
@@ -242,6 +251,7 @@ public class MatchManager : NetworkBehaviour
 
         LevelIndex.Value = forcedLevel;
         if (roundOver) return;   // the next round will use it
+        roundStart = Time.time;
         foreach (var t in FindObjectsByType<TankHealth>(FindObjectsSortMode.None))   // restart the round on the new layout
         {
             if (t.TryGetComponent(out TankMines mines)) mines.ServerClearMines();
@@ -264,6 +274,30 @@ public class MatchManager : NetworkBehaviour
 
     [Rpc(SendTo.SpecifiedInParams)]
     void ShowCardsRpc(int[] cardIds, RpcParams rpcParams = default) => CurrentOffer = cardIds;
+
+    /// Server: tell one player to unlock an achievement on their own Steam account.
+    public void ServerUnlock(ulong clientId, Ach achievement)
+    {
+        if (IsServer) UnlockRpc((int)achievement, RpcTarget.Single(clientId, RpcTargetUse.Temp));
+    }
+
+    [Rpc(SendTo.SpecifiedInParams)]
+    void UnlockRpc(int achievement, RpcParams rpcParams = default) => Achievements.Unlock((Ach)achievement);
+
+    /// Server: the match ended, so give each player their own result for the match achievements and win counter.
+    void SendMatchResults(int winnerSlot)
+    {
+        foreach (ulong id in NetworkManager.ConnectedClientsIds)
+        {
+            int slot = SlotOf(id);
+            MatchResultRpc(slot == winnerSlot, ScoreOf(slot), ScoreOf(1 - slot), slot == 0 ? worstDeficit0 : worstDeficit1,
+                RpcTarget.Single(id, RpcTargetUse.Temp));
+        }
+    }
+
+    [Rpc(SendTo.SpecifiedInParams)]
+    void MatchResultRpc(bool won, int ownScore, int opponentScore, int worstDeficit, RpcParams rpcParams = default)
+        => Achievements.OnMatchFinished(won, ownScore, opponentScore, worstDeficit);
 
     [Rpc(SendTo.SpecifiedInParams)]
     void HideCardsRpc(RpcParams rpcParams = default) => CurrentOffer = null;
