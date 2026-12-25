@@ -4,10 +4,10 @@ using UnityEngine;
 
 public enum Ach
 {
-    FirstBlood, MatchPoint, Flawless, Comeback, DownToTheWire,
+    FirstBlood, MatchPoint, Flawless, Comeback,
     Rookie, Sergeant, Veteran, Streak,
-    Ricochet, TripleBank, SelfTermination, PointBlank, LongHaul, Untouchable, CloseCall, Sharpshooter,
-    Landmine, FullyCharged, Collector, FullDeck,
+    Ricochet, SelfTermination, PointBlank, Untouchable, CloseCall, Sharpshooter,
+    Landmine, FullyCharged, Collector,
 }
 
 public enum HitSource { Other, Bullet, Mine }
@@ -30,8 +30,6 @@ public static class Achievements
     // ---- Tuning ----
     const int StreakTarget = 3;             // matches won in a row (this session)
     const float PointBlankTime = 5f;        // win a round faster than this (seconds)
-    const float LongHaulTime = 60f;         // win a round that lasts longer than this
-    const int TripleBankBounces = 3;
     const int SharpshooterHits = 10;        // bullets in a row that hit the opponent
     const int CollectorCards = 10;          // different cards picked, ever
     const int RookieWins = 10, SergeantWins = 50, VeteranWins = 100;   // match wins, ever
@@ -39,12 +37,12 @@ public static class Achievements
     static readonly Dictionary<Ach, string> ApiNames = new Dictionary<Ach, string>
     {
         { Ach.FirstBlood, "ACH_FIRST_BLOOD" }, { Ach.MatchPoint, "ACH_MATCH_POINT" }, { Ach.Flawless, "ACH_FLAWLESS" },
-        { Ach.Comeback, "ACH_COMEBACK" }, { Ach.DownToTheWire, "ACH_DOWN_TO_THE_WIRE" },
+        { Ach.Comeback, "ACH_COMEBACK" },
         { Ach.Rookie, "ACH_ROOKIE" }, { Ach.Sergeant, "ACH_SERGEANT" }, { Ach.Veteran, "ACH_VETERAN" }, { Ach.Streak, "ACH_STREAK" },
-        { Ach.Ricochet, "ACH_RICOCHET" }, { Ach.TripleBank, "ACH_TRIPLE_BANK" }, { Ach.SelfTermination, "ACH_SELF_TERMINATION" },
-        { Ach.PointBlank, "ACH_POINT_BLANK" }, { Ach.LongHaul, "ACH_LONG_HAUL" }, { Ach.Untouchable, "ACH_UNTOUCHABLE" },
+        { Ach.Ricochet, "ACH_RICOCHET" }, { Ach.SelfTermination, "ACH_SELF_TERMINATION" },
+        { Ach.PointBlank, "ACH_POINT_BLANK" }, { Ach.Untouchable, "ACH_UNTOUCHABLE" },
         { Ach.CloseCall, "ACH_CLOSE_CALL" }, { Ach.Sharpshooter, "ACH_SHARPSHOOTER" }, { Ach.Landmine, "ACH_LANDMINE" },
-        { Ach.FullyCharged, "ACH_FULLY_CHARGED" }, { Ach.Collector, "ACH_COLLECTOR" }, { Ach.FullDeck, "ACH_FULL_DECK" },
+        { Ach.FullyCharged, "ACH_FULLY_CHARGED" }, { Ach.Collector, "ACH_COLLECTOR" },
     };
 
     public static string ApiName(Ach a) => ApiNames[a];
@@ -112,7 +110,6 @@ public static class Achievements
 
         Unlock(Ach.MatchPoint);
         if (opponentScore == 0) Unlock(Ach.Flawless);
-        if (opponentScore == MatchManager.WinScore - 1) Unlock(Ach.DownToTheWire);
         if (worstDeficit >= MatchManager.WinScore - 1) Unlock(Ach.Comeback);
 
         if (++streak >= StreakTarget) Unlock(Ach.Streak);
@@ -137,7 +134,6 @@ public static class Achievements
         int have = 0;
         foreach (var c in CardLibrary.All) if (picked.Contains(c.name)) have++;   // (cards that were removed from the game don't count)
         if (have >= CollectorCards) Unlock(Ach.Collector);
-        if (CardLibrary.All.Count > 0 && have >= CardLibrary.All.Count) Unlock(Ach.FullDeck);
     }
 
     // ================================================================ Server side
@@ -155,7 +151,7 @@ public static class Achievements
     /// A new match begins: forget the shot streaks.
     public static void ServerResetMatch() => shotStreak.Clear();
 
-    /// A tank was killed. Awards the shooter's kill achievements (Ricochet, Triple Bank, Fully Charged, Landmine) or Self-termination.
+    /// A tank was killed. Awards the shooter's kill achievements (Ricochet, Fully Charged, Landmine) or Self-termination.
     public static void ServerOnKill(HitInfo hit, ulong victim)
     {
         if (!MatchActive || hit.source == HitSource.Other) return;
@@ -164,7 +160,6 @@ public static class Achievements
         {
             if (hit.attacker == victim) { Notify(victim, Ach.SelfTermination); return; }
             if (hit.bounces >= 1) Notify(hit.attacker, Ach.Ricochet);
-            if (hit.bounces >= TripleBankBounces) Notify(hit.attacker, Ach.TripleBank);
             if (hit.fullCharge) Notify(hit.attacker, Ach.FullyCharged);
         }
         else if (hit.source == HitSource.Mine && hit.attacker != victim) Notify(hit.attacker, Ach.Landmine);
@@ -176,7 +171,6 @@ public static class Achievements
         if (!MatchActive) return;
         Notify(winner, Ach.FirstBlood);
         if (duration < PointBlankTime) Notify(winner, Ach.PointBlank);
-        if (duration > LongHaulTime) Notify(winner, Ach.LongHaul);
         if (untouched) Notify(winner, Ach.Untouchable);
     }
 
