@@ -449,7 +449,7 @@ public partial class MainMenuUI : MonoBehaviour
             {
                 float a = t * 3.2f - i * 0.38f;
                 float k = i / (float)spinnerDots.Length;
-                spinnerDots[i].rectTransform.anchoredPosition = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 150f;
+                spinnerDots[i].rectTransform.anchoredPosition = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 95f;
                 spinnerDots[i].color = new Color(1, 1, 1, 0.9f * (1f - k));
                 spinnerDots[i].rectTransform.localScale = Vector3.one * (1f - k * 0.6f);
             }
@@ -495,10 +495,10 @@ public partial class MainMenuUI : MonoBehaviour
         lobbyGlowB = Glow(parent, new Vector2(650, -200), 1600, new Color(Magenta.r, Magenta.g, Magenta.b, 0.17f));
 
         // Heading
-        waitingText = AddText(Rect(parent, "Waiting", new Vector2(0, 400), new Vector2(1700, 120)), "", 90, FontStyle.Bold, Color.white);
+        waitingText = AddText(Rect(parent, "Waiting", new Vector2(0, 360), new Vector2(1700, 120)), "", 80, FontStyle.Bold, Color.white);
         var shadow = waitingText.gameObject.AddComponent<Shadow>();
         shadow.effectColor = new Color(0, 0, 0, 0.55f); shadow.effectDistance = new Vector2(0, -8);
-        subText = AddText(Rect(parent, "Sub", new Vector2(0, 320), new Vector2(1500, 60)),
+        subText = AddText(Rect(parent, "Sub", new Vector2(0, 290), new Vector2(1500, 60)),
             host ? "" : "THE HOST WILL START THE MATCH", 40, FontStyle.Bold, new Color(1, 1, 1, 0.6f));
 
         if (host)
@@ -509,20 +509,20 @@ public partial class MainMenuUI : MonoBehaviour
             string code = SteamBackend.LobbyCode;
             lobbyHasCode = steamCode || LobbyCode.TryEncode(ip, out code);
             string shown = lobbyHasCode ? code : ip + ":" + (net != null ? net.Port : (ushort)7777);
-            var pill = Box(parent, "Code Pill", new Vector2(0, 232), new Vector2(760, 96), Cyan);
+            var pill = Box(parent, "Code Pill", new Vector2(0, 210), new Vector2(760, 96), Cyan);
             pill.sprite = round; pill.type = Image.Type.Sliced;
             var pillFill = Box(pill.transform, "Fill", Vector2.zero, new Vector2(748, 84), Glass);
             pillFill.sprite = round; pillFill.type = Image.Type.Sliced;
             var codeText = AddText(Rect(pillFill.transform, "Text", Vector2.zero, new Vector2(740, 84)), shown, lobbyHasCode ? 84 : 64, FontStyle.Bold, Cyan);
             if (lobbyHasCode) codeText.text = string.Join(" ", shown.ToCharArray());   // spaced out so it is easy to read out loud
-            AddText(Rect(parent, "Address", new Vector2(0, 160), new Vector2(1400, 50)),
+            AddText(Rect(parent, "Address", new Vector2(0, 130), new Vector2(1400, 50)),
                 steamCode ? "ONLINE VIA STEAM  -  OR FRIENDS CAN USE JOIN GAME IN STEAM" : lobbyHasCode ? $"OR JOIN BY ADDRESS  {ip}" : "", 36, FontStyle.Bold, new Color(1, 1, 1, 0.4f));
         }
 
         // Player cards
         Image b1, b2; Text s1, s2;
-        var card1 = BuildCard(parent, new Vector2(-380, -90), "PLAYER 1", p1Color, true, out b1, out s1);
-        var card2 = BuildCard(parent, new Vector2(380, -90), "PLAYER 2", host ? grey : p2Color, !host, out b2, out s2);
+        var card1 = BuildCard(parent, new Vector2(-380, -140), "PLAYER 1", p1Color, true, out b1, out s1);
+        var card2 = BuildCard(parent, new Vector2(380, -140), "PLAYER 2", host ? grey : p2Color, !host, out b2, out s2);
         s1.text = host ? "YOU - READY" : "HOST - READY"; s1.color = p1Color;
         MakeTank(new Vector2(0, 10), 1f, p1Color, card1);
         var tank2 = MakeTank(new Vector2(0, 10), -1f, p2Color, card2);
@@ -531,41 +531,41 @@ public partial class MainMenuUI : MonoBehaviour
         {
             p2Border = b2; p2Status = s2; p2Tank = tank2;
             p2Tank.root.gameObject.SetActive(false);
-            question = AddText(Rect(card2, "Question", new Vector2(0, 10), new Vector2(300, 260)), "?", 220, FontStyle.Bold, new Color(1, 1, 1, 0.35f));
-            spinner = Rect(card2, "Spinner", new Vector2(0, 10), Vector2.zero);
+            question = AddText(Rect(card2, "Question", new Vector2(0, -10), new Vector2(220, 190)), "?", 150, FontStyle.Bold, new Color(1, 1, 1, 0.35f));
+            spinner = Rect(card2, "Spinner", new Vector2(0, -10), Vector2.zero);
             spinnerDots = new Image[10];
             for (int i = 0; i < spinnerDots.Length; i++)
             {
-                spinnerDots[i] = Box(spinner, "Dot", Vector2.zero, Vector2.one * 20f, Color.white);
+                spinnerDots[i] = Box(spinner, "Dot", Vector2.zero, Vector2.one * 14f, Color.white);
                 spinnerDots[i].sprite = round; spinnerDots[i].type = Image.Type.Sliced;
             }
         }
         else { s2.text = "YOU - READY"; s2.color = p2Color; }
 
-        vsText = AddText(Rect(parent, "VS", new Vector2(0, -90), new Vector2(320, 300)), "VS", 110, FontStyle.Bold, new Color(1, 1, 1, 0.8f));
+        vsText = AddText(Rect(parent, "VS", new Vector2(0, -140), new Vector2(320, 300)), "VS", 110, FontStyle.Bold, new Color(1, 1, 1, 0.8f));
         var vsShadow = vsText.gameObject.AddComponent<Shadow>();
         vsShadow.effectColor = new Color(0, 0, 0, 0.5f); vsShadow.effectDistance = new Vector2(0, -6);
 
         // Buttons (each in a holder so they can be moved or hidden as a unit)
         if (host)
         {
-            startHolder = Rect(parent, "Start Holder", new Vector2(-290, -440), Vector2.zero);
+            startHolder = Rect(parent, "Start Holder", new Vector2(-290, -450), Vector2.zero);
             MakeButton("START GAME", Vector2.zero, Cyan, () => MatchManager.Instance?.ServerStartGame(), startHolder);
             startHolder.gameObject.SetActive(false);
         }
-        cancelHolder = Rect(parent, "Cancel Holder", new Vector2(0, -440), Vector2.zero);
+        cancelHolder = Rect(parent, "Cancel Holder", new Vector2(0, -450), Vector2.zero);
         MakeButton(host ? "CANCEL" : "LEAVE", Vector2.zero, Grey, () => NetworkManager.Singleton?.Shutdown(), cancelHolder);
     }
 
     RectTransform BuildCard(Transform parent, Vector2 pos, string title, Color color, bool filled, out Image border, out Text status)
     {
-        border = Box(parent, title, pos, new Vector2(460, 440), color);
+        border = Box(parent, title, pos, new Vector2(460, 400), color);
         border.sprite = round; border.type = Image.Type.Sliced;
-        var fill = Box(border.transform, "Fill", Vector2.zero, new Vector2(448, 428), Glass);
+        var fill = Box(border.transform, "Fill", Vector2.zero, new Vector2(448, 388), Glass);
         fill.sprite = round; fill.type = Image.Type.Sliced;
-        AddText(Rect(fill.transform, "Title", new Vector2(0, 170), new Vector2(420, 70)), title, 56, FontStyle.Bold, filled ? color : new Color(1, 1, 1, 0.5f));
-        Box(fill.transform, "Line", new Vector2(0, 125), new Vector2(380, 4), new Color(1, 1, 1, 0.15f));
-        status = AddText(Rect(fill.transform, "Status", new Vector2(0, -160), new Vector2(420, 70)), "", 50, FontStyle.Bold, color);
+        AddText(Rect(fill.transform, "Title", new Vector2(0, 150), new Vector2(420, 70)), title, 56, FontStyle.Bold, filled ? color : new Color(1, 1, 1, 0.5f));
+        Box(fill.transform, "Line", new Vector2(0, 108), new Vector2(380, 4), new Color(1, 1, 1, 0.15f));
+        status = AddText(Rect(fill.transform, "Status", new Vector2(0, -145), new Vector2(420, 70)), "", 50, FontStyle.Bold, color);
         return Rect(fill.transform, "Content", Vector2.zero, Vector2.zero);
     }
 
