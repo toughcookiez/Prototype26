@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-/// A full-screen "please wait" with the spinning logo. Call Begin("TEXT") when something slow starts and End() when it's done.
+/// A full-screen "please wait" with a label. Call Begin("TEXT") when something slow starts and End() when it's done.
 /// Calls can overlap; it stays up until every Begin has an End.
 public class LoadingOverlay : MonoBehaviour
 {
@@ -46,13 +46,11 @@ public class LoadingOverlay : MonoBehaviour
         dr.anchorMin = Vector2.zero; dr.anchorMax = Vector2.one; dr.offsetMin = dr.offsetMax = Vector2.zero;
         dim.GetComponent<Image>().color = new Color(0.02f, 0.03f, 0.07f, 0.75f);
 
-        GameLogo.Create(root.transform, new Vector2(0, 40), 260f, false, true);
-
         var go = new GameObject("Text", typeof(RectTransform));
         go.transform.SetParent(root.transform, false);
         var tr = (RectTransform)go.transform;
         tr.anchorMin = tr.anchorMax = tr.pivot = new Vector2(0.5f, 0.5f);
-        tr.anchoredPosition = new Vector2(0, -180);
+        tr.anchoredPosition = Vector2.zero;   // (centred: there is no icon above it any more)
         tr.sizeDelta = new Vector2(1400, 80);
         text = go.AddComponent<Text>();
         text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");

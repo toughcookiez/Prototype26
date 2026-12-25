@@ -49,14 +49,14 @@ public partial class MainMenuUI
         var parent = optRoot.transform;
 
         // Dim everything behind (and block clicks on it)
-        var dim = Box(parent, "Dim", Vector2.zero, Vector2.zero, new Color(0.02f, 0.03f, 0.07f, 0.2f));   // only a light dim: a heavy one flattens the arena behind (the shader finds its neon edges from contrast)
+        var dim = Box(parent, "Dim", Vector2.zero, Vector2.zero, new Color(0.02f, 0.03f, 0.07f, 1f));   // only a light dim: a heavy one flattens the arena behind (the shader finds its neon edges from contrast)
         Stretch(dim.rectTransform);
         dim.raycastTarget = true;
 
         Glow(parent, Vector2.zero, 1500, new Color(Cyan.r, Cyan.g, Cyan.b, 0.14f));
         var border = Box(parent, "Panel", Vector2.zero, new Vector2(1100, 840), new Color(1, 1, 1, 0.28f));
         border.sprite = round; border.type = Image.Type.Sliced;
-        var fill = Box(border.transform, "Fill", Vector2.zero, new Vector2(1088, 828), new Color(0.05f, 0.07f, 0.13f, 0.97f));
+        var fill = Box(border.transform, "Fill", Vector2.zero, new Vector2(1088, 828), new Color(0.05f, 0.07f, 0.13f, 1f));
         fill.sprite = round; fill.type = Image.Type.Sliced;
 
         var title = AddText(Rect(parent, "Title", new Vector2(0, 320), new Vector2(1000, 120)), "OPTIONS", 110, FontStyle.Bold, Color.white);
