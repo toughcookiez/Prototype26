@@ -15,5 +15,16 @@ public class CubeGraphic : MaskableGraphic
     {
         vh.Clear();
         populate?.Invoke(vh);
+
+        // Apply this graphic's own colour (the fade) on top of the colours the owner chose
+        Color32 tint = color;
+        if (tint.r == 255 && tint.g == 255 && tint.b == 255 && tint.a == 255) return;
+        var v = new UIVertex();
+        for (int i = 0; i < vh.currentVertCount; i++)
+        {
+            vh.PopulateUIVertex(ref v, i);
+            v.color = new Color32((byte)(v.color.r * tint.r / 255), (byte)(v.color.g * tint.g / 255), (byte)(v.color.b * tint.b / 255), (byte)(v.color.a * tint.a / 255));
+            vh.SetUIVertex(v, i);
+        }
     }
 }

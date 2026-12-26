@@ -7,7 +7,7 @@ using UnityEngine.UI;
 /// The Qubit developer splash, shown once when the game starts, on top of everything (including the main menu being built behind it).
 /// The cube rolls in from the top right, settles, looks left, right, back to the middle and blinks, and the name pops up letter by letter as it does.
 /// After a moment the logo shrinks and drops away, the splash waits for the main menu to be up behind it, and fades out to reveal it.
-/// Any key or click skips ahead. It creates itself (no scene setup) and draws as a screen-space overlay, so the retro post-effect never touches it.
+/// It can't be skipped. It creates itself (no scene setup) and draws as a screen-space overlay, so the retro post-effect never touches it.
 ///
 /// The cube is a real little 3D cube: six flat-coloured faces turned with a matrix and drawn as a UI mesh (see CubeGraphic), with the eyes
 /// drawn on its left face. That is what lets it roll. It is drawn with the same isometric angles as the flat logo, so once it stops it is the logo.
@@ -17,7 +17,7 @@ public class QubitSplash : MonoBehaviour
     // ---- Tuning ----
     static readonly Color Background = new Color(0.03f, 0.05f, 0.12f);   // the same night blue as the main menu
     const float LogoHeight = 820f;      // height of the whole logo in canvas pixels (the canvas is 1920 x 1080)
-    const float FadeIn = 0.25f, FlipTime = 0.3f, SettleTime = 0.45f, NameTime = 1f, Hold = 0.35f, LookTime = 0.32f, LookHold = 0.4f, BlinkTime = 0.2f, EndHold = 1.3f, ExitTime = 0.65f, FadeOut = 0.8f, MenuWait = 3f;
+    const float FadeIn = 0.25f, FlipTime = 0.3f, SettleTime = 0.45f, NameTime = 1f, Hold = 0.35f, LookTime = 0.2f, LookHold = 0.22f, BlinkTime = 0.2f, EndHold = 1.3f, ExitTime = 0.5f, FadeOut = 0.8f, MenuWait = 3f;
     const float LookRight = 14f / 210f, LookLeft = 20f / 210f;   // how far the pupils slide, as a fraction of the cube's side (left is longer: the right eye overlaps the left pupil)
     const float BlinkAxis = 70f;   // degrees on screen (y up, 90 = straight up and down): the direction the eyelids close along. The eye ovals' true short axis is about 37
     const float LetterDelay = 0.11f, LetterTime = 0.55f;   // each letter of the name starts this much later (as a fraction of NameTime) and takes this long
@@ -53,7 +53,7 @@ public class QubitSplash : MonoBehaviour
     /// True from the moment the splash starts until it has fully faded away. The music waits for this to end.
     public static bool Active { get; private set; }
 
-    CanvasGroup group;
+    CanvasGroup group, logoGroup;
     CubeGraphic faces, eyes;
     Image[] letters;
     float k;                 // logo units -> canvas pixels
@@ -65,7 +65,6 @@ public class QubitSplash : MonoBehaviour
     // Pose, changed by the animation
     Matrix4x4 model = Matrix4x4.identity;   // cube space -> world (u, y, v)
     float squashY = 1f;
-    float cubeScale = 1f;    // 1 = full size; the cube shrinks to 0 as the logo leaves
     float lookFx;            // how far the pupils have slid (fraction of the side, + = towards the right)
     float open = 1f;         // 1 = eyes open, 0 = shut
     Vector2 blinkDir;        // the eyelid direction, in the face's own (u, y) coordinates
@@ -129,12 +128,20 @@ public class QubitSplash : MonoBehaviour
         centrePx = CubeCentre * k;
         blinkDir = FaceDirection(BlinkAxis);
 
+        // Everything that is the logo lives in one container, so it can fade out as a single picture (fading each part separately makes the pupils vanish first)
+        var logoGo = new GameObject("Logo", typeof(RectTransform), typeof(CanvasGroup));
+        logoGo.transform.SetParent(canvasGo.transform, false);
+        var logoRt = (RectTransform)logoGo.transform;
+        logoRt.anchorMin = Vector2.zero; logoRt.anchorMax = Vector2.one; logoRt.offsetMin = logoRt.offsetMax = Vector2.zero;
+        logoGroup = logoGo.GetComponent<CanvasGroup>();
+        logoGroup.blocksRaycasts = false;
+
         // The name, one picture per letter (together they are the logo's text), hidden until the cube blinks
         letters = new Image[nameSprites.Length];
         for (int i = 0; i < letters.Length; i++)
         {
             var size = new Vector2(800f * k, ArtH * k);
-            letters[i] = MakeImage(canvasGo.transform, "Letter " + i, nameSprites[i], Vector2.zero, size);
+            letters[i] = MakeImage(logoGo.transform, "Letter " + i, nameSprites[i], Vector2.zero, size);
             var pivot = new Vector2(LetterCentre[i].x / 800f, 1f - LetterCentre[i].y / ArtH);   // turn and grow around the middle of the letter...
             var rt = letters[i].rectTransform;
             rt.pivot = pivot;
@@ -143,8 +150,8 @@ public class QubitSplash : MonoBehaviour
         }
 
         // The cube and its eyes
-        faces = MakeGraphic(canvasGo.transform, "Cube", null, PopulateFaces);
-        eyes = MakeGraphic(canvasGo.transform, "Eyes", MakeEyeTexture(), PopulateEyes);
+        faces = MakeGraphic(logoGo.transform, "Cube", null, PopulateFaces);
+        eyes = MakeGraphic(logoGo.transform, "Eyes", MakeEyeTexture(), PopulateEyes);
 
         flips = FlipsToCome(canvasGo);
         SetRoll(0f);
@@ -184,7 +191,7 @@ public class QubitSplash : MonoBehaviour
         yield return Look(-1f, 1f);
         yield return Wait(LookHold);
         yield return Look(1f, 0f);
-        yield return Wait(0.35f);
+        yield return Wait(0.25f);
 
         // Blink, and the name pops up as the eyes close
         StartCoroutine(PopName());
@@ -220,22 +227,12 @@ public class QubitSplash : MonoBehaviour
         rt.anchoredPosition = rest + new Vector2(0f, -90f * (1f - rise));
     }
 
-    /// The logo goes away: the letters drop out one after another (last first) while the cube springs up a little and shrinks to nothing.
+    /// The logo goes away: the cube, eyes and letters fade out together as one picture, at their normal size.
     IEnumerator LeaveLogo()
     {
         float time = skip ? 0.2f : ExitTime;
-        yield return Tween(time, t =>
-        {
-            for (int i = 0; i < letters.Length; i++)
-                SetLetter(i, 1f - Mathf.Clamp01((t * 1.15f - (letters.Length - 1 - i) * 0.07f) / 0.35f));
-            const float c1 = 1.4f, c3 = c1 + 1f;   // "ease in back": a small wind-up, then it goes
-            float back = c3 * t * t * t - c1 * t * t;
-            cubeScale = Mathf.Max(0f, 1f - back);
-            var fade = new Color(1, 1, 1, 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.35f) / 0.65f)));
-            faces.color = fade; eyes.color = fade;
-        }, false);
-        cubeScale = 0f;
-        foreach (var l in letters) l.color = Color.clear;
+        yield return Tween(time, t => logoGroup.alpha = 1f - Mathf.SmoothStep(0f, 1f, t), false);
+        logoGroup.alpha = 0f;
     }
 
     /// Give the main menu a moment to build itself behind the splash (it builds as soon as the game is idle), so the fade reveals a finished menu.
@@ -328,7 +325,7 @@ public class QubitSplash : MonoBehaviour
     Vector2 Project(Vector3 w)
     {
         w.y = -0.5f + (w.y + 0.5f) * squashY;   // squash about the floor
-        return centrePx + cubeScale * scalePx * (w.x * Eu + w.y * Ey + w.z * Ev);
+        return centrePx + scalePx * (w.x * Eu + w.y * Ey + w.z * Ev);
     }
 
     Vector2 ProjectCube(Vector3 local) => Project(model.MultiplyPoint3x4(local));
@@ -479,15 +476,8 @@ public class QubitSplash : MonoBehaviour
         }
     }
 
-    bool SkipPressed()
-    {
-        if (skip) return true;
-        var kb = Keyboard.current; var mouse = Mouse.current; var touch = Touchscreen.current;
-        skip = (kb != null && kb.anyKey.wasPressedThisFrame)
-            || (mouse != null && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame))
-            || (touch != null && touch.primaryTouch.press.wasPressedThisFrame);
-        return skip;
-    }
+    // The splash can't be skipped: keys and clicks do nothing (the background still swallows clicks so the menu behind can't be used yet).
+    bool SkipPressed() => false;
 
     static float EaseOutBack(float t)
     {
