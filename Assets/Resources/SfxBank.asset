@@ -74,3 +74,5 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 0a2f53df5c0740a43b008f1a0610e9c2, type: 3}
   shieldBlock:
   - {fileID: 8300000, guid: 47eb5800d4544eb4f873804f9f07e6cf, type: 3}
+  stamp:
+  - {fileID: 8300000, guid: bb3098a0dea4f4b4d91b75dd61d7b299, type: 3}

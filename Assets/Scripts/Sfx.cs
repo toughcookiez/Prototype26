@@ -32,6 +32,7 @@ public static class Sfx
     public static void Victory() => Play(Bank != null ? Bank.victory : null, 0.8f, 0f);
 
     public static void CardSelect() => Play(Bank != null ? Bank.cardSelect : null, 0.7f, 0.02f);
+    public static void Stamp() => Play(Bank != null ? Bank.stamp : null, 0.8f, 0.03f);
     public static void BoxBreak() => Play(Bank != null ? Bank.boxBreak : null, 0.7f, 0.06f);
     public static void Click() => Play(Bank != null ? Bank.click : null, 0.6f, 0.02f);
     public static void Back() => Play(Bank != null ? Bank.back : null, 1f, 0.02f);

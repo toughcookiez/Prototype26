@@ -5,5 +5,5 @@ using UnityEngine;
 public class SfxBank : ScriptableObject
 {
     public AudioClip[] charge, dash, bounce, hitWall, explosion, tankHit, music, menuMusic, boxHit, cardHover, cardSelect, teleport, drumRoll, victory,
-        boxBreak, click, back, countdown, minePlace, roundWin, roundLose, shieldBlock;
+        boxBreak, click, back, countdown, minePlace, roundWin, roundLose, shieldBlock, stamp;
 }

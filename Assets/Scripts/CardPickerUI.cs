@@ -342,7 +342,7 @@ public class CardButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
                     stamp.rectTransform.localScale = Vector3.one * Mathf.Lerp(3.2f, 1f, fall);
                     stamp.rectTransform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(-28f, -8f, fall));
                     stamp.color = new Color(0.77f, 0.19f, 0.16f, Mathf.Clamp01(st * 3f) * 0.92f);   // red ink
-                    if (!stamped && st >= 1f) { stamped = true; Sfx.Explosion(0.4f); }
+                    if (!stamped && st >= 0.4f) { stamped = true; Sfx.Stamp(); }   // 0.4 = partway through the fall (1 = when it lands)
                 }
                 group.alpha = 1f - Mathf.Clamp01((stateAge - 0.55f) / 0.3f);
             }

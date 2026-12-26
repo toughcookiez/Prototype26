@@ -109,6 +109,7 @@ public static class SoundSetup
         changed |= Assign(so, "roundWin", Clips($"{AudioDir}/Round Win.mp3"));
         changed |= Assign(so, "roundLose", Clips($"{AudioDir}/RoundLose.mp3"));
         changed |= Assign(so, "shieldBlock", Clips($"{AudioDir}/ShieldBlock.mp3"));
+        changed |= Assign(so, "stamp", Clips($"{AudioDir}/Stamp.mp3"));
         changed |= Assign(so, "music", Clips($"{AudioDir}/MusicTrack1.mp3"));       // in-game
         changed |= Assign(so, "menuMusic", Clips($"{AudioDir}/MusicTrack2.mp3"));   // main menu and lobby
         if (!changed) return;

@@ -72,6 +72,18 @@ public partial class MainMenuUI
         ScoreboardOpen = showBoard;
         if (showBoard) AnimateScoreboard(mm);
 
+        // Round result sound: the winner hears the win sting and the loser the lose sting, the moment the result arrives
+        // (not tied to the banner, which the card picker can hide)
+        int roundWinner = mm != null ? mm.Winner.Value : -1;
+        if (roundWinner != lastRoundWinner)
+        {
+            lastRoundWinner = roundWinner;
+            if (playing && !over && roundWinner >= 0)
+            {
+                if ((ulong)roundWinner == nm.LocalClientId) Sfx.RoundWin(); else Sfx.RoundLose();
+            }
+        }
+
         // Round result banner: from the moment a round ends until the scoreboard takes over
         bool hasOffer = mm != null && mm.CurrentOffer != null && mm.CurrentOffer.Length > 0;   // the card picker owns the screen
         bool showBanner = playing && !over && !showBoard && !hasOffer && mm.Winner.Value != -1;
@@ -82,6 +94,7 @@ public partial class MainMenuUI
 
     // ---------------------------------------------------------------- Round result banner
 
+    int lastRoundWinner = -1;
     GameObject bannerRoot;
     RectTransform bannerBand, bannerTitle;
     Text bannerSub;
@@ -94,10 +107,6 @@ public partial class MainMenuUI
         bool draw = mm.Winner.Value < 0;
         var color = draw ? Color.white : TankController.ColorFor((ulong)mm.Winner.Value);
         string text = draw ? "DRAW!" : $"{TankUpgrades.LabelOfSlot(MatchManager.SlotOf((ulong)mm.Winner.Value))} WINS!";
-        if (!draw && NetworkManager.Singleton != null)
-        {
-            if ((ulong)mm.Winner.Value == NetworkManager.Singleton.LocalClientId) Sfx.RoundWin(); else Sfx.RoundLose();
-        }
 
         bannerRoot = NewCanvas("Round Banner", 50);   // below the card picker (100)
         var parent = bannerRoot.transform;
