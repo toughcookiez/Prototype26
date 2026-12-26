@@ -52,3 +52,25 @@ MonoBehaviour:
   - {fileID: 8300000, guid: f177b1a556e28854ab1200a3912f713d, type: 3}
   victory:
   - {fileID: 8300000, guid: 162d2c0934ee8744383e9ac62d27ebba, type: 3}
+  boxBreak:
+  - {fileID: 8300000, guid: 6a45d9a094bdb144b9050e44a25e1330, type: 3}
+  click:
+  - {fileID: 8300000, guid: a2ac96c5e7e5cde49843e304f68e009c, type: 3}
+  back:
+  - {fileID: 8300000, guid: 1deb4c4bfee76e04e831b164da6937f4, type: 3}
+  countdown:
+  - {fileID: 8300000, guid: 7acd65cc8e66e8049adb2a2a6054ba3c, type: 3}
+  - {fileID: 8300000, guid: 2f47ec3c603a2e5489e542d14236ed3a, type: 3}
+  - {fileID: 8300000, guid: ac3973afd239c8a4ca9dc5f62230931d, type: 3}
+  - {fileID: 8300000, guid: f8cb696fcd5c6ce4eac496bc8eacb49a, type: 3}
+  minePlace:
+  - {fileID: 8300000, guid: 59af580825a935c42b0ebdbf8bf815cf, type: 3}
+  - {fileID: 8300000, guid: b0701cb36b59a23488e9f9cb4e906058, type: 3}
+  - {fileID: 8300000, guid: eaefa680bfc1a9841b3aae55e95a6c3c, type: 3}
+  - {fileID: 8300000, guid: a6188bf0cedffbf4c80f312f75bc9124, type: 3}
+  roundWin:
+  - {fileID: 8300000, guid: 0014743c5b1de7840885d5872f798735, type: 3}
+  roundLose:
+  - {fileID: 8300000, guid: 0a2f53df5c0740a43b008f1a0610e9c2, type: 3}
+  shieldBlock:
+  - {fileID: 8300000, guid: 47eb5800d4544eb4f873804f9f07e6cf, type: 3}

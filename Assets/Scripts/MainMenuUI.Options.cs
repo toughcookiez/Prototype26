@@ -66,7 +66,7 @@ public partial class MainMenuUI
         sfxPct = SliderRow(parent, "SOUNDS", -40, GameAudio.Sfx, Amber, v =>
         {
             GameAudio.Sfx = v;
-            if (Time.unscaledTime - lastTick > 0.18f) { lastTick = Time.unscaledTime; Sfx.CardSelect(); }   // so you can hear the level
+            if (Time.unscaledTime - lastTick > 0.18f) { lastTick = Time.unscaledTime; Sfx.Back(); }   // so you can hear the level
         });
 
         MakeButton("RESUME", new Vector2(0, -190), Khaki, () => SetOptions(false, NetworkManager.Singleton), parent);

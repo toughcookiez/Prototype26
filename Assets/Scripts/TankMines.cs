@@ -55,6 +55,7 @@ public class TankMines : NetworkBehaviour
     void PlaceMineRpc(int id, Vector2 position)
     {
         mines[id] = Mine.Create(position, this, id, armTime, triggerRadius, IsServer);
+        Sfx.MinePlace();
     }
 
     /// Quietly removes a mine (it was replaced by a newer one).

@@ -443,7 +443,7 @@ public partial class MainMenuUI : MonoBehaviour
         // 3-2-1 in the middle (replaces "VS"), then "GO!" while the screen fades out
         int count = mm != null ? mm.Countdown.Value : 0;
         bool busy = count > 0 || inGame;
-        if (count != lastCount) { lastCount = count; countTimer = 0f; if (count > 0) Sfx.CardSelect(); }
+        if (count != lastCount) { lastCount = count; countTimer = 0f; if (count > 0) Sfx.Countdown(count); else if (inGame) Sfx.Countdown(0); }
         countTimer += dt;
         if (busy)
         {
@@ -472,7 +472,7 @@ public partial class MainMenuUI : MonoBehaviour
         if (opp != opponentShown)
         {
             opponentShown = opp; popTimer = 0f;
-            if (opp) Sfx.CardSelect();
+            if (opp) Sfx.Back();
         }
         if (opp) popTimer += dt;
 
@@ -933,5 +933,5 @@ public class MenuButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
 
     public void OnPointerEnter(PointerEventData e) { hover = true; Sfx.CardHover(); }
     public void OnPointerExit(PointerEventData e) => hover = false;
-    public void OnPointerClick(PointerEventData e) { Sfx.CardSelect(); onClick?.Invoke(); }
+    public void OnPointerClick(PointerEventData e) { Sfx.Back(); onClick?.Invoke(); }
 }

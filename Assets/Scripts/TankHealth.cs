@@ -206,7 +206,7 @@ public class TankHealth : NetworkBehaviour
         var shield = new Color(0.45f, 0.9f, 1f);
         Fx.Ring(transform.position, 1.7f, shield, 0.25f);
         Fx.Burst(transform.position, 8, shield, 5f, 0.8f);
-        Sfx.HitWall();
+        Sfx.ShieldBlock();
     }
 
     public void ServerRespawn()

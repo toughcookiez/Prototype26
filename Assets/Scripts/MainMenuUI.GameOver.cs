@@ -94,6 +94,10 @@ public partial class MainMenuUI
         bool draw = mm.Winner.Value < 0;
         var color = draw ? Color.white : TankController.ColorFor((ulong)mm.Winner.Value);
         string text = draw ? "DRAW!" : $"{TankUpgrades.LabelOfSlot(MatchManager.SlotOf((ulong)mm.Winner.Value))} WINS!";
+        if (!draw && NetworkManager.Singleton != null)
+        {
+            if ((ulong)mm.Winner.Value == NetworkManager.Singleton.LocalClientId) Sfx.RoundWin(); else Sfx.RoundLose();
+        }
 
         bannerRoot = NewCanvas("Round Banner", 50);   // below the card picker (100)
         var parent = bannerRoot.transform;
@@ -241,7 +245,7 @@ public partial class MainMenuUI
 
         if (sbWinSlot >= 0)
         {
-            if (!sbPointGiven && sbAge >= PointAt) { sbPointGiven = true; Sfx.CardSelect(); }
+            if (!sbPointGiven && sbAge >= PointAt) { sbPointGiven = true; Sfx.Back(); }
             // "+1" floats up from the winner's score
             float f = Mathf.Clamp01((sbAge - PointAt) / 0.9f);
             float y = (sbWinSlot == 0 ? 90f : -90f) + 20f + f * 70f;

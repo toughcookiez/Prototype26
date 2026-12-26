@@ -38,9 +38,10 @@ public class Crate : MonoBehaviour
     public void Hit()
     {
         health--;
-        Sfx.BoxHit();
+        if (health > 0) Sfx.BoxHit();
         if (health <= 0)
         {
+            Sfx.BoxBreak();
             Fx.Burst(transform.position, 14, Wood, 5f, 1f);
             CameraShake.Shake(0.05f, 0.1f);
             Destroy(gameObject);
