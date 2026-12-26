@@ -166,7 +166,7 @@ public partial class MainMenuUI
         Stretch(bg.rectTransform);
         bg.sprite = solidGradient;   // fully opaque: the level must not show through
         bg.raycastTarget = true;
-        sbBackdrop = Backdrop(parent, Cyan);
+        sbBackdrop = Backdrop(parent, Khaki);
 
         AddText(Rect(parent, "Title", new Vector2(0, 340), new Vector2(1600, 110)), "SCOREBOARD", 90, FontStyle.Bold, Color.white);
         string result = sbWinSlot < 0 ? "DRAW" : $"{TankUpgrades.LabelOfSlot(sbWinSlot)} WON THE ROUND";
@@ -180,7 +180,7 @@ public partial class MainMenuUI
 
             var border = Box(parent, "Row " + (slot + 1), new Vector2(0, y), new Vector2(1160, 150), color);
             border.sprite = round; border.type = Image.Type.Sliced;
-            var fill = Box(border.transform, "Fill", Vector2.zero, new Vector2(1148, 138), Glass);
+            var fill = Box(border.transform, "Fill", Vector2.zero, new Vector2(1148, 138), Plate);
             fill.sprite = round; fill.type = Image.Type.Sliced;
 
             var chip = Box(parent, "Chip", new Vector2(-490, y), Vector2.one * 72f, color);
@@ -294,7 +294,7 @@ public partial class MainMenuUI
         confetti = new RectTransform[count];
         confettiVel = new Vector2[count];
         confettiPhase = new float[count];
-        var palette = new[] { winnerColor, Color.white, new Color(1f, 0.85f, 0.3f), Cyan, Magenta };
+        var palette = new[] { winnerColor, Color.white, new Color(1f, 0.85f, 0.3f), Khaki, Amber };
         for (int i = 0; i < count; i++)
         {
             float size = Random.Range(14f, 26f);
@@ -325,13 +325,13 @@ public partial class MainMenuUI
         // Buttons: the host picks what happens next
         if (nm.IsServer)
         {
-            MakeButton("PLAY AGAIN", new Vector2(-290, -420), Cyan, () => MatchManager.Instance?.ServerRematch(), parent);
-            MakeButton("MAIN MENU", new Vector2(290, -420), Grey, () => NetworkManager.Singleton?.Shutdown(), parent);
+            MakeButton("PLAY AGAIN", new Vector2(-290, -420), Khaki, () => MatchManager.Instance?.ServerRematch(), parent);
+            MakeButton("MAIN MENU", new Vector2(290, -420), Steel, () => NetworkManager.Singleton?.Shutdown(), parent);
         }
         else
         {
             waitingOver = AddText(Rect(parent, "Waiting", new Vector2(0, -340), new Vector2(1400, 60)), "WAITING FOR HOST", 46, FontStyle.Bold, new Color(1, 1, 1, 0.6f));
-            MakeButton("LEAVE", new Vector2(0, -440), Grey, () => NetworkManager.Singleton?.Shutdown(), parent);
+            MakeButton("LEAVE", new Vector2(0, -440), Steel, () => NetworkManager.Singleton?.Shutdown(), parent);
         }
 
         // White flash over everything at the moment of the reveal
@@ -398,25 +398,46 @@ public partial class MainMenuUI
 {
     RectTransform[] sbBackdrop, overBackdrop;
 
-    /// Soft drifting glows and a faint scrolling grid on top of the opaque background. Returns {glow A, glow B, grid}.
+    static Sprite ringSprite, sweepSprite;
+
+    /// The tactical-map backdrop: a square grid (every fourth line heavier, like map sheets), radar rings and a slow radar sweep,
+    /// and a faint scan bar. Returns {radar sweep, scan bar, container of it all}; AnimateBackdrop moves the first two.
     RectTransform[] Backdrop(Transform parent, Color accent)
     {
-        var a = Glow(parent, new Vector2(-600, 220), 1500, new Color(accent.r, accent.g, accent.b, 0.22f));
-        var b = Glow(parent, new Vector2(650, -200), 1600, new Color(Magenta.r, Magenta.g, Magenta.b, 0.17f));
-        var grid = Rect(parent, "Grid", Vector2.zero, Vector2.zero);
-        var line = new Color(1, 1, 1, 0.045f);
-        for (int x = -1200; x <= 1200; x += 80) Box(grid, "V", new Vector2(x, 0), new Vector2(2, 1500), line);
-        for (int y = -720; y <= 720; y += 80) Box(grid, "H", new Vector2(0, y), new Vector2(2600, 2), line);
-        return new[] { a, b, grid };
+        if (ringSprite == null) ringSprite = MakeRing(256, 3f);
+        if (sweepSprite == null) sweepSprite = MakeSweep(256);
+
+        var all = Rect(parent, "Backdrop", Vector2.zero, Vector2.zero);
+        var grid = Rect(all, "Grid", Vector2.zero, Vector2.zero);
+        var minor = new Color(Khaki.r, Khaki.g, Khaki.b, 0.05f);
+        var major = new Color(Khaki.r, Khaki.g, Khaki.b, 0.11f);
+        for (int i = -8; i <= 8; i++)
+        {
+            var c = i % 4 == 0 ? major : minor;
+            float w = i % 4 == 0 ? 4f : 2f;
+            Box(grid, "V", new Vector2(i * 120f, 0), new Vector2(w, 1200), c);
+            if (Mathf.Abs(i) <= 4) Box(grid, "H", new Vector2(0, i * 120f), new Vector2(2200, w), c);
+        }
+
+        // Radar rings and a crosshair, centred on the screen
+        var ringColor = new Color(accent.r, accent.g, accent.b, 0.16f);
+        foreach (var d in new[] { 480f, 840f, 1200f })
+        {
+            var ring = Box(all, "Ring", Vector2.zero, Vector2.one * d, ringColor);
+            ring.sprite = ringSprite;
+        }
+        var sweep = Box(all, "Sweep", Vector2.zero, Vector2.one * 1200f, new Color(accent.r, accent.g, accent.b, 0.13f));
+        sweep.sprite = sweepSprite;
+        var scan = Box(all, "Scan Bar", Vector2.zero, new Vector2(2200, 10), new Color(accent.r, accent.g, accent.b, 0.06f));
+        return new[] { sweep.rectTransform, scan.rectTransform, all };
     }
 
     static void AnimateBackdrop(RectTransform[] bd)
     {
         if (bd == null || bd[0] == null) return;
         float t = Time.unscaledTime;
-        bd[2].anchoredPosition = new Vector2(Mathf.Repeat(t * 14f, 80f), Mathf.Repeat(-t * 10f, 80f));
-        bd[0].anchoredPosition = new Vector2(-600 + Mathf.Sin(t * 0.25f) * 140f, 220 + Mathf.Cos(t * 0.2f) * 80f);
-        bd[1].anchoredPosition = new Vector2(650 + Mathf.Cos(t * 0.22f) * 140f, -200 + Mathf.Sin(t * 0.27f) * 90f);
+        bd[0].localRotation = Quaternion.Euler(0, 0, -t * 40f);   // a full sweep every nine seconds
+        bd[1].anchoredPosition = new Vector2(0, 560f - Mathf.Repeat(t * 90f, 1120f));   // scan bar drifts down the screen
     }
 }
 
@@ -424,11 +445,11 @@ public partial class MainMenuUI
 public partial class MainMenuUI
 {
     static Sprite sharedRound, sharedGlow;
-    public static Sprite RoundSprite { get { if (sharedRound == null) sharedRound = MakeRounded(64, 22); return sharedRound; } }
+    public static Sprite RoundSprite { get { if (sharedRound == null) sharedRound = MakeChamfered(32, 8); return sharedRound; } }
     public static Sprite GlowSprite { get { if (sharedGlow == null) sharedGlow = MakeGlow(128); return sharedGlow; } }
-    public static Color UiCyan => Cyan;
-    public static Color UiMagenta => Magenta;
-    public static Color UiGlass => Glass;
+    public static Color UiCyan => Khaki;
+    public static Color UiMagenta => Amber;
+    public static Color UiGlass => Plate;
 }
 
 public partial class MainMenuUI
@@ -439,7 +460,7 @@ public partial class MainMenuUI
     {
         get
         {
-            if (sharedSolid == null) sharedSolid = MakeGradient(new Color(0.03f, 0.05f, 0.12f), new Color(0.11f, 0.05f, 0.18f));
+            if (sharedSolid == null) sharedSolid = MakeGradient(new Color(0.07f, 0.08f, 0.05f), new Color(0.04f, 0.05f, 0.03f));
             return sharedSolid;
         }
     }

@@ -6,15 +6,19 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
-/// The main menu, shown until a game is hosted or joined. Built in code: a night-blue gradient with drifting neon glows and a
-/// faint grid, a big glowing title, rounded neon buttons, and two little tanks trading shots behind it all.
+/// The main menu, shown until a game is hosted or joined. Built in code, in a retro military style: an olive-drab tactical map
+/// with a slow radar sweep, hazard-stripe bands, a stencilled title plate, hard-edged chamfered steel buttons, and two little
+/// tanks trading shots on a ground line in front of it all.
 public partial class MainMenuUI : MonoBehaviour
 {
-    static readonly Color Cyan = new Color(0.25f, 0.9f, 1f);
-    static readonly Color Magenta = new Color(1f, 0.35f, 0.9f);
-    static readonly Color Orange = new Color(1f, 0.62f, 0.22f);
-    static readonly Color Grey = new Color(0.62f, 0.68f, 0.8f);
-    static readonly Color Glass = new Color(0.07f, 0.09f, 0.16f, 0.92f);
+    // Olive-drab palette. (Khaki is the main UI colour, Amber the warning/accent, Rust the alarm/leave colour.)
+    static readonly Color Khaki = new Color(0.84f, 0.80f, 0.58f);
+    static readonly Color Amber = new Color(0.96f, 0.67f, 0.16f);
+    static readonly Color Rust = new Color(0.85f, 0.35f, 0.24f);
+    static readonly Color Steel = new Color(0.62f, 0.65f, 0.55f);
+    static readonly Color Plate = new Color(0.09f, 0.10f, 0.07f, 0.95f);   // dark olive steel plate
+    static readonly Color Radar = new Color(0.50f, 0.80f, 0.36f);          // radar phosphor green
+    static readonly Color Ink = new Color(0.07f, 0.08f, 0.05f);            // near-black olive, for text on light plates
 
     class TankArt { public RectTransform root, body; public Image flash; public float dir, recoil; public Color color; }
     class Bullet { public RectTransform rt; public float vx, trail; public Color color; }
@@ -27,8 +31,8 @@ public partial class MainMenuUI : MonoBehaviour
     Sprite round, glow, gradient, solidGradient;
     InputField address;
 
-    RectTransform grid, fxRoot, titleRect;
-    RectTransform glowA, glowB;
+    RectTransform fxRoot, titleRect;
+    RectTransform[] menuBackdrop;
     readonly List<TankArt> tanks = new List<TankArt>();
     readonly List<Bullet> bullets = new List<Bullet>();
     readonly List<Trail> trails = new List<Trail>();
@@ -46,6 +50,7 @@ public partial class MainMenuUI : MonoBehaviour
         if (show && root != null) Animate();
 
         UpdateLobby(nm);
+        RetroStyle.SetMenuMode(show || LobbyOpen);   // olive-drab screen look on the menu and lobby
         UpdateScoreAndGameOver(nm);   // (in MainMenuUI.GameOver.cs)
         UpdateOptions(nm);            // (in MainMenuUI.Options.cs)
     }
@@ -55,10 +60,10 @@ public partial class MainMenuUI : MonoBehaviour
         if (font != null) return;
         EnsureEventSystem();
         font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        round = MakeRounded(64, 22);
-        glow = MakeGlow(128);
-        solidGradient = MakeGradient(new Color(0.03f, 0.05f, 0.12f), new Color(0.11f, 0.05f, 0.18f));   // opaque, for the lobby
-        gradient = MakeGradient(new Color(0.03f, 0.05f, 0.12f, 0.82f), new Color(0.11f, 0.05f, 0.18f, 0.82f));   // translucent: the arena shows through
+        round = RoundSprite;   // (a chamfered steel plate: the name is a leftover from the rounded look)
+        glow = MakeGlow(128);  // only used for the muzzle flash now
+        solidGradient = SolidGradientSprite;   // opaque, for the lobby
+        gradient = MakeGradient(new Color(0.07f, 0.08f, 0.05f, 0.90f), new Color(0.04f, 0.05f, 0.03f, 0.90f));   // translucent: the arena shows through
     }
 
     /// New full-screen canvas drawn by the game camera (so the retro shader applies).
@@ -108,83 +113,118 @@ public partial class MainMenuUI : MonoBehaviour
         scaler.referenceResolution = new Vector2(1920, 1080);
         scaler.matchWidthOrHeight = 0.5f;
 
-        // Background: gradient, two big soft glows that drift, and a faint scrolling grid
+        // Background: dark olive, a tactical map grid with a radar sweep, and hazard-stripe bands top and bottom
         var bg = Box(root.transform, "Background", Vector2.zero, Vector2.zero, Color.white);
         Stretch(bg.rectTransform);
         bg.sprite = gradient;
-        glowA = Glow(root.transform, new Vector2(-600, 220), 1500, new Color(Cyan.r, Cyan.g, Cyan.b, 0.20f));
-        glowB = Glow(root.transform, new Vector2(650, -200), 1600, new Color(Magenta.r, Magenta.g, Magenta.b, 0.17f));
+        menuBackdrop = Backdrop(root.transform, Radar);
+        BuildFrame(root.transform);
 
-        grid = Rect(root.transform, "Grid", Vector2.zero, Vector2.zero);
-        var line = new Color(1, 1, 1, 0.045f);
-        for (int x = -1200; x <= 1200; x += 80) Box(grid, "V", new Vector2(x, 0), new Vector2(2, 1500), line);
-        for (int y = -720; y <= 720; y += 80) Box(grid, "H", new Vector2(0, y), new Vector2(2600, 2), line);
-
-        // Two tanks trading shots behind the menu
         fxRoot = Rect(root.transform, "Fx", Vector2.zero, Vector2.zero);
-        tanks.Add(MakeTank(new Vector2(-760, -400), 1f, TankController.ColorFor(0)));   // the two players' colours from the game
-        tanks.Add(MakeTank(new Vector2(760, -400), -1f, TankController.ColorFor(1)));
 
-        // Title
-        Glow(root.transform, new Vector2(0, 260), 1300, new Color(Cyan.r, Cyan.g, Cyan.b, 0.16f)).sizeDelta = new Vector2(1300, 420);
-        titleRect = Rect(root.transform, "Title", new Vector2(0, 260), new Vector2(1500, 220));
-        var title = AddText(titleRect, $"<color=#{ColorUtility.ToHtmlStringRGB(Cyan)}>T.<size=28> </size>A.</color><color=#{ColorUtility.ToHtmlStringRGB(Magenta)}>N.K</color>",
-            170, FontStyle.Bold, Color.white);
+        // Title: stencilled on a dark steel plate with a khaki frame, corner bolts and a label strip underneath
+        titleRect = Rect(root.transform, "Title Group", new Vector2(0, 290), Vector2.zero);
+        var frame = Box(titleRect, "Frame", new Vector2(0, 0), new Vector2(800, 240), Khaki);
+        frame.sprite = round; frame.type = Image.Type.Sliced;
+        var plate = Box(frame.transform, "Plate", Vector2.zero, new Vector2(782, 222), Plate);
+        plate.sprite = round; plate.type = Image.Type.Sliced;
+        foreach (var sx in new[] { -1f, 1f })
+            foreach (var sy in new[] { -1f, 1f })
+                Box(plate.transform, "Bolt", new Vector2(sx * 355f, sy * 93f), Vector2.one * 18f, Steel);
+
+        var title = AddText(Rect(titleRect, "Title", new Vector2(0, 8), new Vector2(760, 200)),
+            $"<color=#{ColorUtility.ToHtmlStringRGB(Amber)}>T.<size=28> </size>A.N.K</color>",
+            180, FontStyle.Bold, Color.white);
         title.material = null;   // the game title keeps the normal look (all other text uses the RetroText shader)
         var shadow = title.gameObject.AddComponent<Shadow>();
-        shadow.effectColor = new Color(0, 0, 0, 0.55f); shadow.effectDistance = new Vector2(0, -10);
+        shadow.effectColor = new Color(0, 0, 0, 0.8f); shadow.effectDistance = new Vector2(8, -8);   // hard offset shadow, no blur
         var outline = title.gameObject.AddComponent<Outline>();
-        outline.effectColor = OutlineFor(title.color); outline.effectDistance = new Vector2(4, -4);
+        outline.effectColor = new Color(0.03f, 0.04f, 0.02f, 1f); outline.effectDistance = new Vector2(4, -4);
 
+        // Label strip under the title (dark text on a khaki strip, like a stencilled crate label)
         // (text is large on purpose: the retro shader renders at 270 lines, so small text would turn to mush)
-        var sub = Rect(root.transform, "Tagline", new Vector2(0, 140), new Vector2(1200, 60));
-        AddText(sub, "TINY ARMORED NOISY KARTS", 44, FontStyle.Bold, new Color(1f, 0.82f, 0.3f));
-        Box(root.transform, "Divider", new Vector2(0, 92), new Vector2(200, 8), new Color(Magenta.r, Magenta.g, Magenta.b, 0.8f)).sprite = round;
+        var strip = Box(titleRect, "Strip", new Vector2(0, -150), new Vector2(640, 60), Khaki);
+        strip.sprite = round; strip.type = Image.Type.Sliced;
+        StripText(Rect(titleRect, "Tagline", new Vector2(0, -150), new Vector2(640, 60)), "TINY ARMORED NOISY KARTS", 44, Ink, Khaki);
 
         // Buttons and the address box
-        MakeButton("HOST GAME", new Vector2(0, 20), Cyan, () => net?.Host());
-        BuildAddressField(new Vector2(0, -80));
-        MakeButton("JOIN GAME", new Vector2(0, -180), Magenta, TryJoin);
-        MakeButton("QUIT", new Vector2(0, -280), Grey, Quit);
+        MakeButton("FIND MATCH", new Vector2(0, 20), Amber, FindMatch);
+        MakeButton("HOST GAME", new Vector2(0, -80), Khaki, () => net?.Host());
+        BuildAddressField(new Vector2(0, -180));
+        MakeButton("JOIN GAME", new Vector2(0, -280), Khaki, TryJoin);
+        MakeButton("QUIT", new Vector2(0, -380), Steel, Quit);
 
-        var hint = Rect(root.transform, "Hint", new Vector2(0, -495), new Vector2(1700, 50));
-        AddText(hint, "WASD move   MOUSE aim   CLICK shoot   SHIFT dash", 40, FontStyle.Bold, new Color(1, 1, 1, 0.45f));
-        var ver = Rect(root.transform, "Version", new Vector2(820, -500), new Vector2(240, 44));
-        AddText(ver, "v0.1", 36, FontStyle.Bold, new Color(1, 1, 1, 0.35f)).alignment = TextAnchor.MiddleRight;
+        var hint = Rect(root.transform, "Hint", new Vector2(0, -492), new Vector2(1700, 50));
+        AddText(hint, "WASD MOVE  |  MOUSE AIM  |  CLICK FIRE  |  SHIFT DASH", 40, FontStyle.Bold, new Color(Khaki.r, Khaki.g, Khaki.b, 0.7f));
+        var ver = Rect(root.transform, "Version", new Vector2(820, -492), new Vector2(240, 44));
+        AddText(ver, "REV 0.1", 36, FontStyle.Bold, new Color(Khaki.r, Khaki.g, Khaki.b, 0.5f)).alignment = TextAnchor.MiddleRight;
+        var tag = Rect(root.transform, "Sector", new Vector2(-760, -492), new Vector2(500, 44));
+        AddText(tag, "SECTOR 07 // GRID 4F", 36, FontStyle.Bold, new Color(Khaki.r, Khaki.g, Khaki.b, 0.5f)).alignment = TextAnchor.MiddleLeft;
     }
 
+    /// Hazard-stripe bands along the top and bottom edges, and khaki corner brackets (shared by the menu and the lobby).
+    void BuildFrame(Transform parent)
+    {
+        foreach (var y in new[] { 528f, -528f })
+        {
+            var band = Box(parent, "Hazard Stripes", new Vector2(0, y), new Vector2(1920, 24), Color.white);
+            band.sprite = HazardSprite; band.type = Image.Type.Tiled;
+        }
+        foreach (var sx in new[] { -1f, 1f })
+            foreach (var sy in new[] { -1f, 1f })
+            {
+                var c = new Vector2(sx * 920f, sy * 490f);
+                var col = new Color(Khaki.r, Khaki.g, Khaki.b, 0.7f);
+                Box(parent, "Bracket H", c - new Vector2(sx * 30f, 0), new Vector2(70, 8), col);
+                Box(parent, "Bracket V", c - new Vector2(0, sy * 30f), new Vector2(8, 70), col);
+            }
+    }
+
+    /// Text drawn flat on a plate of the given colour: no outline (the one AddText adds is matched to the plate so it disappears).
+    Text StripText(RectTransform r, string text, int size, Color color, Color plate)
+    {
+        var t = AddText(r, text, size, FontStyle.Bold, color);
+        t.color = color;   // (AddText lightens dark colours; keep it dark)
+        var ol = t.GetComponent<Outline>();
+        if (ol != null) ol.effectColor = plate;
+        return t;
+    }
+
+    /// A hard-edged steel button: a coloured frame around a dark plate, two lamps that show on hover, and an
+    /// hover state (plate fills with steel, text brightens). Every button in the game uses this.
     void MakeButton(string label, Vector2 pos, Color color, Action onClick, Transform parent = null)
     {
         parent = parent != null ? parent : root.transform;
-        var glowImg = Glow(parent, pos, 0, new Color(color.r, color.g, color.b, 0f));
-        glowImg.sizeDelta = new Vector2(720, 240);
 
         var border = Box(parent, label, pos, new Vector2(520, 96), color);
         border.sprite = round; border.type = Image.Type.Sliced; border.raycastTarget = true;
-        var fill = Box(border.transform, "Fill", Vector2.zero, new Vector2(508, 84), Glass);
+        var fill = Box(border.transform, "Fill", Vector2.zero, new Vector2(508, 84), Plate);
         fill.sprite = round; fill.type = Image.Type.Sliced;
         var textRect = Rect(fill.transform, "Label", Vector2.zero, new Vector2(508, 84));
-        var text = AddText(textRect, label, 60, FontStyle.Bold, color);
+        var text = AddText(textRect, label, 60, FontStyle.Bold, Khaki);   // same label colour on every button; only the frame/hover colour differs
 
-        border.gameObject.AddComponent<MenuButton>().Init(fill, text, glowImg.GetComponent<Image>(), color, Glass, onClick);
+        // Two small squares at the ends light up on hover (like selector lamps)
+        var lampL = Box(fill.transform, "Lamp L", new Vector2(-232, 0), Vector2.one * 16f, color);
+        var lampR = Box(fill.transform, "Lamp R", new Vector2(232, 0), Vector2.one * 16f, color);
+        lampL.color = lampR.color = new Color(color.r, color.g, color.b, 0f);
+
+        border.gameObject.AddComponent<MenuButton>().Init(fill, text, lampL, lampR, color, Plate, Khaki, onClick);
     }
 
     void BuildAddressField(Vector2 pos)
     {
-        addressGlow = Glow(root.transform, pos, 0, new Color(Cyan.r, Cyan.g, Cyan.b, 0f)).GetComponent<Image>();
-        addressGlow.rectTransform.sizeDelta = new Vector2(720, 220);
-        var border = Box(root.transform, "Address", pos, new Vector2(520, 80), new Color(1, 1, 1, 0.25f));
+        var border = Box(root.transform, "Address", pos, new Vector2(520, 80), new Color(Steel.r, Steel.g, Steel.b, 0.5f));
         border.sprite = round; border.type = Image.Type.Sliced; border.raycastTarget = true;
         addressBorder = border;
-        var fill = Box(border.transform, "Fill", Vector2.zero, new Vector2(512, 72), new Color(0.04f, 0.05f, 0.1f, 0.95f));
+        var fill = Box(border.transform, "Fill", Vector2.zero, new Vector2(508, 68), new Color(0.05f, 0.06f, 0.04f, 0.97f));
         fill.sprite = round; fill.type = Image.Type.Sliced;
         addressFill = fill;
 
         var textRect = Rect(fill.transform, "Text", Vector2.zero, new Vector2(480, 72));
-        var text = AddText(textRect, "", 48, FontStyle.Bold, Color.white);
+        var text = AddText(textRect, "", 48, FontStyle.Bold, Khaki);
         text.supportRichText = false;
         var phRect = Rect(fill.transform, "Placeholder", Vector2.zero, new Vector2(480, 72));
-        var placeholder = AddText(phRect, "LOBBY CODE", 44, FontStyle.Bold, new Color(1, 1, 1, 0.3f));
+        var placeholder = AddText(phRect, "ENTER LOBBY CODE", 40, FontStyle.Bold, new Color(Khaki.r, Khaki.g, Khaki.b, 0.35f));
         addressPlaceholder = placeholder;
 
         address = border.gameObject.AddComponent<InputField>();
@@ -194,23 +234,33 @@ public partial class MainMenuUI : MonoBehaviour
         address.placeholder = placeholder;
         address.lineType = InputField.LineType.SingleLine;
         address.characterLimit = 21;
-        address.caretColor = Color.white;
+        address.caretColor = Amber;
         address.caretWidth = 5;            // thick enough to survive the pixelating shader
         address.customCaretColor = true;
         address.onValidateInput = (s, i, c) => char.ToUpperInvariant(c);   // codes are upper case
         address.onSubmit.AddListener(s => TryJoin());
     }
 
+    string invalidMsg = "INVALID CODE";
+
+    /// Quick match over Steam. Without Steam there is nobody to match with, so say so in the code box.
+    void FindMatch()
+    {
+        if (net == null) return;
+        net.FindMatch(() => { invalidMsg = "STEAM REQUIRED"; invalidTimer = 1.5f; });
+    }
+
     Text addressPlaceholder;
-    Image addressBorder, addressFill, addressGlow;
+    Image addressBorder, addressFill;
     float invalidTimer, focusK;
 
     /// Join with the lobby code (or address) in the box; flashes "INVALID CODE" if it isn't one.
     void TryJoin()
     {
-        if (SteamBackend.Ready && SteamBackend.LooksLikeCode(address.text)) { net?.JoinSteam(address.text, () => { address.text = ""; invalidTimer = 1.5f; }); return; }
+        if (SteamBackend.Ready && SteamBackend.LooksLikeCode(address.text)) { net?.JoinSteam(address.text, () => { address.text = ""; invalidMsg = "INVALID CODE"; invalidTimer = 1.5f; }); return; }
         if (LobbyCode.TryResolve(address.text, out string target)) { net?.Join(target); return; }
         address.text = "";
+        invalidMsg = "INVALID CODE";
         invalidTimer = 1.5f;
     }
 
@@ -257,7 +307,8 @@ public partial class MainMenuUI : MonoBehaviour
 
     GameObject lobbyRoot;
     CanvasGroup lobbyGroup;
-    RectTransform lobbyGlowA, lobbyGlowB, spinner, startHolder, cancelHolder;
+    RectTransform[] lobbyBackdrop;
+    RectTransform spinner, startHolder, cancelHolder;
     Image[] spinnerDots;
     Text waitingText, question, p2Status, subText;
     Image p2Border;
@@ -293,7 +344,7 @@ public partial class MainMenuUI : MonoBehaviour
             {
                 float d = (c + r) / (float)(TransCols + TransRows - 2);
                 var pos = new Vector2((c - (TransCols - 1) / 2f) * BlockSize, (r - (TransRows - 1) / 2f) * BlockSize);
-                var img = Box(parent, "Block", pos, Vector2.one * (BlockSize + 4f), Color.Lerp(new Color(0.04f, 0.06f, 0.14f), new Color(0.13f, 0.05f, 0.2f), d));
+                var img = Box(parent, "Block", pos, Vector2.one * (BlockSize + 4f), Color.Lerp(new Color(0.05f, 0.06f, 0.04f), new Color(0.12f, 0.13f, 0.08f), d));
                 img.rectTransform.localScale = Vector3.zero;
                 blocks[r * TransCols + c] = img.rectTransform;
             }
@@ -384,8 +435,7 @@ public partial class MainMenuUI : MonoBehaviour
         lobbyFade = Mathf.MoveTowards(lobbyFade, 1f, dt * 4f);
         lobbyGroup.alpha = lobbyFade;
 
-        lobbyGlowA.anchoredPosition = new Vector2(-600 + Mathf.Sin(t * 0.25f) * 140f, 220 + Mathf.Cos(t * 0.2f) * 80f);
-        lobbyGlowB.anchoredPosition = new Vector2(650 + Mathf.Cos(t * 0.22f) * 140f, -200 + Mathf.Sin(t * 0.27f) * 90f);
+        AnimateBackdrop(lobbyBackdrop);
 
         int dots = (int)(t * 2.5f) % 4;
         string Dots() => new string('.', dots) + $"<color=#00000000>{new string('.', 3 - dots)}</color>";
@@ -401,7 +451,7 @@ public partial class MainMenuUI : MonoBehaviour
             float pulse = Mathf.Lerp(1.7f, 1f, 1f - (1f - k) * (1f - k));
             vsText.text = inGame ? "GO!" : count.ToString();
             vsText.fontSize = 220;
-            vsText.color = inGame ? new Color(0.4f, 1f, 0.5f) : Cyan;
+            vsText.color = inGame ? new Color(0.4f, 1f, 0.5f) : Khaki;
             vsText.rectTransform.localScale = Vector3.one * pulse;
         }
         else
@@ -442,7 +492,7 @@ public partial class MainMenuUI : MonoBehaviour
             waitingText.color = Color.white;
             subText.text = lobbyHasCode ? "TELL A FRIEND TO JOIN WITH THIS CODE" : "TELL A FRIEND TO JOIN WITH THIS ADDRESS";
             p2Status.text = "WAITING..."; p2Status.color = Contrast(new Color(1, 1, 1, 0.45f));
-            p2Border.color = new Color(1, 1, 1, 0.25f);
+            p2Border.color = new Color(Steel.r, Steel.g, Steel.b, 0.5f);
 
             // Dots chasing each other round the empty card
             for (int i = 0; i < spinnerDots.Length; i++)
@@ -480,7 +530,7 @@ public partial class MainMenuUI : MonoBehaviour
         bool host = nm.IsServer;
         var p1Color = TankController.ColorFor(0);
         var p2Color = TankController.ColorFor(host ? 1UL : nm.LocalClientId);
-        var grey = new Color(1, 1, 1, 0.25f);
+        var grey = new Color(Steel.r, Steel.g, Steel.b, 0.5f);
 
         lobbyRoot = NewCanvas("Lobby", 450);
         lobbyGroup = lobbyRoot.AddComponent<CanvasGroup>();
@@ -491,8 +541,8 @@ public partial class MainMenuUI : MonoBehaviour
         Stretch(bg.rectTransform);
         bg.sprite = solidGradient;   // fully opaque: the level behind must not show through
         bg.raycastTarget = true;     // clicks don't reach anything behind the lobby
-        lobbyGlowA = Glow(parent, new Vector2(-600, 220), 1500, new Color(Cyan.r, Cyan.g, Cyan.b, 0.20f));
-        lobbyGlowB = Glow(parent, new Vector2(650, -200), 1600, new Color(Magenta.r, Magenta.g, Magenta.b, 0.17f));
+        lobbyBackdrop = Backdrop(parent, Radar);
+        BuildFrame(parent);
 
         // Heading
         waitingText = AddText(Rect(parent, "Waiting", new Vector2(0, 360), new Vector2(1700, 120)), "", 80, FontStyle.Bold, Color.white);
@@ -509,14 +559,14 @@ public partial class MainMenuUI : MonoBehaviour
             string code = SteamBackend.LobbyCode;
             lobbyHasCode = steamCode || LobbyCode.TryEncode(ip, out code);
             string shown = lobbyHasCode ? code : ip + ":" + (net != null ? net.Port : (ushort)7777);
-            var pill = Box(parent, "Code Pill", new Vector2(0, 210), new Vector2(760, 96), Cyan);
+            var pill = Box(parent, "Code Pill", new Vector2(0, 210), new Vector2(760, 96), Khaki);
             pill.sprite = round; pill.type = Image.Type.Sliced;
-            var pillFill = Box(pill.transform, "Fill", Vector2.zero, new Vector2(748, 84), Glass);
+            var pillFill = Box(pill.transform, "Fill", Vector2.zero, new Vector2(748, 84), Plate);
             pillFill.sprite = round; pillFill.type = Image.Type.Sliced;
-            var codeText = AddText(Rect(pillFill.transform, "Text", Vector2.zero, new Vector2(740, 84)), shown, lobbyHasCode ? 84 : 64, FontStyle.Bold, Cyan);
+            var codeText = AddText(Rect(pillFill.transform, "Text", Vector2.zero, new Vector2(740, 84)), shown, lobbyHasCode ? 84 : 64, FontStyle.Bold, Khaki);
             if (lobbyHasCode) codeText.text = string.Join(" ", shown.ToCharArray());   // spaced out so it is easy to read out loud
             AddText(Rect(parent, "Address", new Vector2(0, 130), new Vector2(1400, 50)),
-                steamCode ? "ONLINE VIA STEAM  -  OR FRIENDS CAN USE JOIN GAME IN STEAM" : lobbyHasCode ? $"OR JOIN BY ADDRESS  {ip}" : "", 36, FontStyle.Bold, new Color(1, 1, 1, 0.4f));
+                steamCode ? "ONLINE VIA STEAM  -  OR FRIENDS CAN USE JOIN GAME IN STEAM" : "", 36, FontStyle.Bold, new Color(1, 1, 1, 0.4f));
         }
 
         // Player cards
@@ -550,18 +600,18 @@ public partial class MainMenuUI : MonoBehaviour
         if (host)
         {
             startHolder = Rect(parent, "Start Holder", new Vector2(-290, -450), Vector2.zero);
-            MakeButton("START GAME", Vector2.zero, Cyan, () => MatchManager.Instance?.ServerStartGame(), startHolder);
+            MakeButton("START GAME", Vector2.zero, Khaki, () => MatchManager.Instance?.ServerStartGame(), startHolder);
             startHolder.gameObject.SetActive(false);
         }
         cancelHolder = Rect(parent, "Cancel Holder", new Vector2(0, -450), Vector2.zero);
-        MakeButton(host ? "CANCEL" : "LEAVE", Vector2.zero, Grey, () => NetworkManager.Singleton?.Shutdown(), cancelHolder);
+        MakeButton(host ? "CANCEL" : "LEAVE", Vector2.zero, Steel, () => NetworkManager.Singleton?.Shutdown(), cancelHolder);
     }
 
     RectTransform BuildCard(Transform parent, Vector2 pos, string title, Color color, bool filled, out Image border, out Text status)
     {
         border = Box(parent, title, pos, new Vector2(460, 400), color);
         border.sprite = round; border.type = Image.Type.Sliced;
-        var fill = Box(border.transform, "Fill", Vector2.zero, new Vector2(448, 388), Glass);
+        var fill = Box(border.transform, "Fill", Vector2.zero, new Vector2(448, 388), Plate);
         fill.sprite = round; fill.type = Image.Type.Sliced;
         AddText(Rect(fill.transform, "Title", new Vector2(0, 150), new Vector2(420, 70)), title, 56, FontStyle.Bold, filled ? color : new Color(1, 1, 1, 0.5f));
         Box(fill.transform, "Line", new Vector2(0, 108), new Vector2(380, 4), new Color(1, 1, 1, 0.15f));
@@ -577,27 +627,21 @@ public partial class MainMenuUI : MonoBehaviour
 
         // The code box lights up while you are typing in it
         focusK = Mathf.MoveTowards(focusK, address.isFocused ? 1f : 0f, dt * 8f);
-        addressBorder.color = Color.Lerp(new Color(1, 1, 1, 0.25f), Cyan, focusK);
-        addressFill.color = Color.Lerp(new Color(0.04f, 0.05f, 0.1f, 0.95f), new Color(0.06f, 0.14f, 0.2f, 0.98f), focusK);
-        addressGlow.color = new Color(Cyan.r, Cyan.g, Cyan.b, 0.35f * focusK);
-        addressBorder.rectTransform.localScale = Vector3.one * (1f + 0.03f * focusK);
-
+        addressBorder.color = Color.Lerp(new Color(Steel.r, Steel.g, Steel.b, 0.5f), Amber, focusK);
+        addressFill.color = Color.Lerp(new Color(0.05f, 0.06f, 0.04f, 0.97f), new Color(0.13f, 0.12f, 0.05f, 0.98f), focusK);
+        
         invalidTimer = Mathf.Max(0f, invalidTimer - dt);
-        addressPlaceholder.text = invalidTimer > 0f ? "INVALID CODE" : "LOBBY CODE";
+        addressPlaceholder.text = invalidTimer > 0f ? invalidMsg : "ENTER LOBBY CODE";
         // The hint disappears as soon as you click into the box (except the red "invalid" flash)
-        addressPlaceholder.color = invalidTimer > 0f ? new Color(1f, 0.35f, 0.35f, 0.9f)
-            : address.isFocused ? new Color(1, 1, 1, 0f) : new Color(1, 1, 1, 0.3f);
+        addressPlaceholder.color = invalidTimer > 0f ? Rust
+            : address.isFocused ? new Color(Khaki.r, Khaki.g, Khaki.b, 0f) : new Color(Khaki.r, Khaki.g, Khaki.b, 0.35f);
 
-        grid.anchoredPosition = new Vector2(Mathf.Repeat(t * 14f, 80f), Mathf.Repeat(-t * 10f, 80f));
-        glowA.anchoredPosition = new Vector2(-600 + Mathf.Sin(t * 0.25f) * 140f, 220 + Mathf.Cos(t * 0.2f) * 80f);
-        glowB.anchoredPosition = new Vector2(650 + Mathf.Cos(t * 0.22f) * 140f, -200 + Mathf.Sin(t * 0.27f) * 90f);
+        AnimateBackdrop(menuBackdrop);
 
-        titleRect.anchoredPosition = new Vector2(0, 260 + Mathf.Sin(t * 1.6f) * 7f);
-        titleRect.localScale = Vector3.one * (1f + Mathf.Sin(t * 1.6f + 1f) * 0.012f);
 
         // The tanks take turns shooting
         fireTimer -= dt;
-        if (fireTimer <= 0f)
+        if (fireTimer <= 0f && tanks.Count > 0)
         {
             fireTimer = 1.5f;
             Fire(tanks[nextShooter]);
@@ -649,20 +693,71 @@ public partial class MainMenuUI : MonoBehaviour
 
     // ---------------------------------------------------------------- Procedural sprites
 
-    /// A white rounded square, 9-sliced so it stretches to any size with the corners intact.
-    static Sprite MakeRounded(int size, int radius)
+    /// A white square plate with chamfered (cut) corners, 9-sliced so it stretches to any size with the corners intact.
+    /// Hard-edged on purpose: no anti-aliasing, so it stays crisp under the pixelating shader.
+    static Sprite MakeChamfered(int size, int cut)
     {
-        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
         for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
             {
-                float px = x + 0.5f, py = y + 0.5f;
-                float cx = Mathf.Clamp(px, radius, size - radius), cy = Mathf.Clamp(py, radius, size - radius);
-                float d = Vector2.Distance(new Vector2(px, py), new Vector2(cx, cy));
-                tex.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(radius - d + 0.5f)));
+                // distance in from the nearest corner, along each axis
+                int dx = Mathf.Min(x, size - 1 - x), dy = Mathf.Min(y, size - 1 - y);
+                bool clipped = dx < cut && dy < cut && dx + dy < cut - 1;
+                tex.SetPixel(x, y, clipped ? new Color(1, 1, 1, 0) : Color.white);
             }
         tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
+        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(cut, cut, cut, cut));
+    }
+
+    /// Diagonal amber and black hazard stripes in a 24 px tile (tiled along the top and bottom bands).
+    static Sprite hazard;
+    static Sprite HazardSprite
+    {
+        get
+        {
+            if (hazard != null) return hazard;
+            const int n = 24;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Repeat };
+            var dark = new Color(0.05f, 0.05f, 0.03f); var yellow = new Color(0.90f, 0.62f, 0.12f);
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++) tex.SetPixel(x, y, ((x + y) / 6) % 2 == 0 ? yellow : dark);
+            tex.Apply();
+            hazard = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+            return hazard;
+        }
+    }
+
+    /// A thin white circle outline (radar rings).
+    static Sprite MakeRing(int size, float thickness)
+    {
+        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+        float half = size * 0.5f;
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(half, half));
+                tex.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(thickness * 0.5f + 0.5f - Mathf.Abs(d - (half - thickness)))));
+            }
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+    }
+
+    /// A radar sweep: a quarter-circle wedge that is brightest along its leading edge (pointing right) and fades behind it.
+    static Sprite MakeSweep(int size)
+    {
+        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+        float half = size * 0.5f;
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                var d = new Vector2(x + 0.5f - half, y + 0.5f - half);
+                float behind = Mathf.Repeat(Mathf.Atan2(d.y, d.x), Mathf.PI * 2f);   // angle behind the leading edge (the sweep turns clockwise)
+                float a = d.magnitude <= half && behind < 1.2f ? Mathf.Pow(1f - behind / 1.2f, 2f) : 0f;
+                tex.SetPixel(x, y, new Color(1, 1, 1, a));
+            }
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
     }
 
     /// A soft round glow (white, fading to transparent at the edge).
@@ -809,31 +904,31 @@ public partial class MainMenuUI : MonoBehaviour
     }
 }
 
-/// A neon menu button: glass fill that lights up on hover, with a glow behind it and hover/click sounds.
+/// A steel menu button: a dark plate in a coloured frame that inverts on hover (solid colour, dark text), with two small lamps
+/// at its ends that light up, and hover/click sounds.
 public class MenuButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
 {
-    Image fill, glow;
+    Image fill, lampL, lampR;
     Text label;
-    Color color, idle;
+    Color color, idle, labelColor;
     Action onClick;
     bool hover;
     float k;
 
-    public void Init(Image fill, Text label, Image glow, Color color, Color idle, Action onClick)
+    public void Init(Image fill, Text label, Image lampL, Image lampR, Color color, Color idle, Color labelColor, Action onClick)
     {
-        this.fill = fill; this.label = label; this.glow = glow; this.color = color; this.idle = idle; this.onClick = onClick;
+        this.fill = fill; this.label = label; this.lampL = lampL; this.lampR = lampR; this.color = color; this.idle = idle; this.labelColor = labelColor; this.onClick = onClick;
     }
 
     void OnDisable() { hover = false; k = 0f; }
 
     void Update()
     {
-        k = Mathf.MoveTowards(k, hover ? 1f : 0f, Time.unscaledDeltaTime * 8f);
+        k = Mathf.MoveTowards(k, hover ? 1f : 0f, Time.unscaledDeltaTime * 12f);
         float ease = k * k * (3f - 2f * k);
-        transform.localScale = Vector3.one * (1f + 0.04f * ease);
-        fill.color = Color.Lerp(idle, new Color(color.r * 0.35f, color.g * 0.35f, color.b * 0.35f, 0.95f), ease);
-        label.color = Color.Lerp(color, Color.white, ease);
-        glow.color = new Color(color.r, color.g, color.b, 0.4f * ease);
+        fill.color = Color.Lerp(idle, new Color(0.43f, 0.46f, 0.39f, 1f), ease);   // same steel hover fill on every button (only the frame colour differs)
+        label.color = Color.Lerp(labelColor, new Color(1f, 0.98f, 0.88f), ease);   // text brightens on hover
+        lampL.color = lampR.color = new Color(1f, 0.98f, 0.88f, ease);   // light squares beside the text
     }
 
     public void OnPointerEnter(PointerEventData e) { hover = true; Sfx.CardHover(); }

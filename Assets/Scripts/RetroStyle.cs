@@ -27,7 +27,23 @@ public class RetroStyle : MonoBehaviour
         Tint = Shader.PropertyToID("_RetroTint"), Edge = Shader.PropertyToID("_RetroEdge"), Shimmer = Shader.PropertyToID("_RetroShimmer"),
         Frost = Shader.PropertyToID("_RetroFrost"), Grime = Shader.PropertyToID("_RetroGrime"), Snow = Shader.PropertyToID("_RetroSnow");
 
-    static bool uiMode;
+    // Main menu and lobby: drab olive/khaki, with only a faint edge glow (no neon)
+    static readonly Look MenuLook = new Look
+    {
+        height = 270, levels = 8, tint = new Color(1.05f, 1.02f, 0.80f), tintAmount = 0.30f,
+        edge = new Color(0.80f, 0.74f, 0.45f), edgeStrength = 0.22f, grime = 1f
+    };
+
+    static bool uiMode, menuMode;
+
+    /// True while the main menu or lobby is up: they use the olive-drab look instead of the biome's neon one.
+    public static void SetMenuMode(bool on)
+    {
+        if (menuMode == on) return;
+        menuMode = on;
+        if (instance != null) instance.Apply();
+    }
+
     static readonly System.Collections.Generic.HashSet<object> pins = new System.Collections.Generic.HashSet<object>();
 
     /// Pin the Industrial look while any screen needs it (card picker, options menu), so their text reads the same in every
@@ -51,7 +67,7 @@ public class RetroStyle : MonoBehaviour
         new GameObject("Retro Style").AddComponent<RetroStyle>();
     }
 
-    void Awake() { instance = this; uiMode = false; pins.Clear(); Apply(); }   // (reset: statics survive between play sessions)
+    void Awake() { instance = this; uiMode = false; menuMode = false; pins.Clear(); Apply(); }   // (reset: statics survive between play sessions)
 
     /// Called by ArenaTheme whenever the biome changes.
     public static void SetBiome(int index)
@@ -68,7 +84,7 @@ public class RetroStyle : MonoBehaviour
 
     void Apply()
     {
-        var l = uiMode ? Looks[0] : Looks[biome];   // card screen: always the Industrial look, whatever the biome
+        var l = menuMode ? MenuLook : uiMode ? Looks[0] : Looks[biome];   // card screen: always the Industrial look, whatever the biome
         Shader.SetGlobalFloat(On, enabledLook ? 1f : 0f);
         Shader.SetGlobalFloat(Height, l.height);
         Shader.SetGlobalFloat(Levels, l.levels);

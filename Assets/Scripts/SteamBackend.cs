@@ -115,7 +115,7 @@ public class SteamBackend : MonoBehaviour
     // ---------------------------------------------------------------- Host
 
     /// Creates the Steam lobby and points the network manager at the Steam transport. Call nm.StartHost() when true.
-    public static async Task<bool> HostAsync(NetworkManager nm)
+    public static async Task<bool> HostAsync(NetworkManager nm, bool quickMatch = false)
     {
         if (!Ready || nm == null) return false;
         var created = await SteamMatchmaking.CreateLobbyAsync(2);
@@ -125,6 +125,7 @@ public class SteamBackend : MonoBehaviour
         string code = RandomCode();
         l.SetData("code", code);
         l.SetData("game", Application.productName);
+        if (quickMatch) l.SetData("quick", "1");   // only these lobbies are offered to "Find Match" (code lobbies stay private to their code)
         l.SetPublic();          // so the code search can find it
         l.SetJoinable(true);
         lobby = l;
@@ -158,6 +159,27 @@ public class SteamBackend : MonoBehaviour
                 .RequestAsync();
             if (found == null || found.Length == 0) return false;
             return await JoinLobbyAsync(nm, found[0]);
+        }
+        finally { joining = false; }
+    }
+
+    /// Quick match: joins any open lobby that is waiting for a "Find Match" opponent. False if there is none.
+    public static async Task<bool> FindMatchAsync(NetworkManager nm)
+    {
+        if (!Ready || nm == null) return false;
+        joining = true;
+        try
+        {
+            var found = await SteamMatchmaking.LobbyList
+                .WithKeyValue("game", Application.productName)
+                .WithKeyValue("quick", "1")
+                .WithSlotsAvailable(1)
+                .FilterDistanceWorldwide()
+                .RequestAsync();
+            if (found == null) return false;
+            foreach (var l in found)
+                if (await JoinLobbyAsync(nm, l)) return true;   // (a lobby can fill up or close while we ask)
+            return false;
         }
         finally { joining = false; }
     }
@@ -215,7 +237,8 @@ public class SteamBackend : MonoBehaviour
     }
 #else
     // Steam support is switched off: nothing to host or join through Steam.
-    public static Task<bool> HostAsync(NetworkManager nm) => Task.FromResult(false);
+    public static Task<bool> HostAsync(NetworkManager nm, bool quickMatch = false) => Task.FromResult(false);
+    public static Task<bool> FindMatchAsync(NetworkManager nm) => Task.FromResult(false);
     public static Task<bool> JoinCodeAsync(NetworkManager nm, string code) => Task.FromResult(false);
     public static void Leave() { }
     public static void OpenInvite() { }

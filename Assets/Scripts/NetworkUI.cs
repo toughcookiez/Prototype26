@@ -67,14 +67,27 @@ public class NetworkUI : MonoBehaviour
         if (SteamBackend.Ready) HostSteam(nm); else StartHost(nm);
     }
 
-    async void HostSteam(NetworkManager nm)
+    async void HostSteam(NetworkManager nm, bool quickMatch = false)
     {
         LoadingOverlay.Begin("CREATING LOBBY");
         bool ok;
-        try { ok = await SteamBackend.HostAsync(nm); }
+        try { ok = await SteamBackend.HostAsync(nm, quickMatch); }
         finally { LoadingOverlay.End(); }
         if (ok) nm.StartHost();
         else StartHost(nm);   // Steam lobby failed: fall back to a local-network game
+    }
+
+    /// Quick match: join an open quick-match lobby, or open one and wait for an opponent. Needs Steam; onFail is called without it.
+    public async void FindMatch(System.Action onFail)
+    {
+        var nm = NetworkManager.Singleton;
+        if (nm == null) return;
+        if (!SteamBackend.Ready) { onFail?.Invoke(); return; }
+        LoadingOverlay.Begin("SEARCHING FOR MATCH");
+        bool joined;
+        try { joined = await SteamBackend.FindMatchAsync(nm); }
+        finally { LoadingOverlay.End(); }
+        if (!joined) HostSteam(nm, true);   // nobody waiting: become the lobby others will find
     }
 
     /// Join over Steam with a lobby code. onFail is called if no lobby has that code.

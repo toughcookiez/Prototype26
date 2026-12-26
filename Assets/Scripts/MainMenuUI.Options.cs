@@ -28,7 +28,7 @@ public partial class MainMenuUI
         {
             InitAssets();
             optButtonRoot = NewCanvas("Options Button", 520);
-            MakeButton("OPTIONS", new Vector2(650, 470), Grey, () => SetOptions(true, NetworkManager.Singleton), optButtonRoot.transform);
+            MakeButton("OPTIONS", new Vector2(685, 455), Steel, () => SetOptions(true, NetworkManager.Singleton), optButtonRoot.transform);
         }
         if (optButtonRoot != null && optButtonRoot.activeSelf != showButton) optButtonRoot.SetActive(showButton);
     }
@@ -49,30 +49,29 @@ public partial class MainMenuUI
         var parent = optRoot.transform;
 
         // Dim everything behind (and block clicks on it)
-        var dim = Box(parent, "Dim", Vector2.zero, Vector2.zero, new Color(0.02f, 0.03f, 0.07f, 1f));   // only a light dim: a heavy one flattens the arena behind (the shader finds its neon edges from contrast)
+        var dim = Box(parent, "Dim", Vector2.zero, Vector2.zero, new Color(0.03f, 0.04f, 0.02f, 1f));   // only a light dim: a heavy one flattens the arena behind (the shader finds its neon edges from contrast)
         Stretch(dim.rectTransform);
         dim.raycastTarget = true;
 
-        Glow(parent, Vector2.zero, 1500, new Color(Cyan.r, Cyan.g, Cyan.b, 0.14f));
-        var border = Box(parent, "Panel", Vector2.zero, new Vector2(1100, 840), new Color(1, 1, 1, 0.28f));
+        var border = Box(parent, "Panel", Vector2.zero, new Vector2(1100, 840), new Color(Khaki.r, Khaki.g, Khaki.b, 0.7f));
         border.sprite = round; border.type = Image.Type.Sliced;
-        var fill = Box(border.transform, "Fill", Vector2.zero, new Vector2(1088, 828), new Color(0.05f, 0.07f, 0.13f, 1f));
+        var fill = Box(border.transform, "Fill", Vector2.zero, new Vector2(1088, 828), new Color(0.07f, 0.08f, 0.05f, 1f));
         fill.sprite = round; fill.type = Image.Type.Sliced;
 
         var title = AddText(Rect(parent, "Title", new Vector2(0, 320), new Vector2(1000, 120)), "OPTIONS", 110, FontStyle.Bold, Color.white);
         var ol = title.gameObject.AddComponent<Outline>(); ol.effectColor = OutlineFor(title.color); ol.effectDistance = new Vector2(4, -4);
-        Box(parent, "Divider", new Vector2(0, 250), new Vector2(200, 8), new Color(Magenta.r, Magenta.g, Magenta.b, 0.8f)).sprite = round;
+        Box(parent, "Divider", new Vector2(0, 250), new Vector2(200, 8), new Color(Amber.r, Amber.g, Amber.b, 0.8f)).sprite = round;
 
-        musicPct = SliderRow(parent, "MUSIC", 110, GameAudio.Music, Cyan, v => GameAudio.Music = v);
-        sfxPct = SliderRow(parent, "SOUNDS", -40, GameAudio.Sfx, Magenta, v =>
+        musicPct = SliderRow(parent, "MUSIC", 110, GameAudio.Music, Khaki, v => GameAudio.Music = v);
+        sfxPct = SliderRow(parent, "SOUNDS", -40, GameAudio.Sfx, Amber, v =>
         {
             GameAudio.Sfx = v;
             if (Time.unscaledTime - lastTick > 0.18f) { lastTick = Time.unscaledTime; Sfx.CardSelect(); }   // so you can hear the level
         });
 
-        MakeButton("RESUME", new Vector2(0, -190), Cyan, () => SetOptions(false, NetworkManager.Singleton), parent);
-        if (connected) MakeButton("LEAVE GAME", new Vector2(0, -310), Orange, () => { SetOptions(false, null); NetworkManager.Singleton?.Shutdown(); }, parent);
-        else MakeButton("QUIT GAME", new Vector2(0, -310), Orange, QuitGame, parent);
+        MakeButton("RESUME", new Vector2(0, -190), Khaki, () => SetOptions(false, NetworkManager.Singleton), parent);
+        if (connected) MakeButton("LEAVE GAME", new Vector2(0, -310), Rust, () => { SetOptions(false, null); NetworkManager.Singleton?.Shutdown(); }, parent);
+        else MakeButton("QUIT GAME", new Vector2(0, -310), Rust, QuitGame, parent);
     }
 
     static void QuitGame()
