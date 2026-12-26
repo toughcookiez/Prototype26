@@ -32,6 +32,7 @@ public class TankTurret : NetworkBehaviour
     static readonly TankStats DefaultStats = new TankStats();
     float FireRate => fireRate * Stats.fireRateMult;
 
+    const float LaserPitchMin = 2f, LaserPitchMax = 2.6f;   // laser loop playback speed: empty charge -> full charge
     float nextShot;          // owner-side rate limit
     float nextServerShot;    // server-side rate limit
     Vector3 turretRest;
@@ -122,6 +123,7 @@ public class TankTurret : NetworkBehaviour
         chargeRoot.SetActive(true);
 
         bool full = charge >= 1f;
+        if (chargeSrc != null && chargeSrc.loop) chargeSrc.pitch = Mathf.Lerp(LaserPitchMin, LaserPitchMax, charge);   // the laser gets faster as the shot fills
         Color cool = new Color(1f, 0.9f, 0.4f), hot = new Color(1f, 0.3f, 0.2f);
         Color col = Color.Lerp(cool, hot, charge);
 
@@ -219,7 +221,9 @@ public class TankTurret : NetworkBehaviour
 
     void StartChargeSound()
     {
-        var clip = Sfx.Pick(Sfx.Bank != null ? Sfx.Bank.charge : null);
+        // The laser loop (if there is one) plays for as long as the charge is held; otherwise the old one-shot charge sounds
+        var laser = Sfx.Pick(Sfx.Bank != null ? Sfx.Bank.laserLoop : null);
+        var clip = laser != null ? laser : Sfx.Pick(Sfx.Bank != null ? Sfx.Bank.charge : null);
         if (clip == null) return;
         if (chargeSrc == null)
         {
@@ -228,6 +232,8 @@ public class TankTurret : NetworkBehaviour
             chargeSrc.spatialBlend = 0f;
         }
         chargeSrc.clip = clip;
+        chargeSrc.loop = laser != null;
+        chargeSrc.pitch = LaserPitchMin;
         chargeSrc.volume = Sfx.ChargeVol * GameAudio.Sfx * (IsOwner ? 1f : 0.8f);
         chargeSrc.Play();
     }

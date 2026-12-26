@@ -76,3 +76,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 47eb5800d4544eb4f873804f9f07e6cf, type: 3}
   stamp:
   - {fileID: 8300000, guid: bb3098a0dea4f4b4d91b75dd61d7b299, type: 3}
+  tankMove:
+  - {fileID: 8300000, guid: 45ddf67e888ff2e4fa8ffc5ae10f25fd, type: 3}
+  laserLoop:
+  - {fileID: 8300000, guid: b252df73fda58fe4285d2d0885dfcaba, type: 3}
