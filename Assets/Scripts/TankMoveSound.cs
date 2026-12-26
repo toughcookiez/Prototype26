@@ -13,11 +13,14 @@ public class TankMoveSound : MonoBehaviour
     const float RiseSmoothing = 10f;      // higher = follows speeding up faster
     const float FallSmoothing = 40f;      // slowing down / stopping is followed much faster, so the loop cuts off promptly
     const float StopSpeed = 0.15f;        // below this the tank counts as stopped
+    const float FadeInSeconds = 0.08f, FadeOutSeconds = 0.25f;   // the loop fades quickly instead of cutting on/off when the tank starts/stops
 
     AudioSource src;
     TankHealth health;
     Vector3 lastPos;
     float speed;      // smoothed units/second
+    float volume;     // current (faded) volume of the loop
+    float pitch = MinPitch;
     bool started;
     bool manual;      // a script is telling us the speed (trailer), instead of us measuring it
     float manualSpeed;
@@ -48,9 +51,14 @@ public class TankMoveSound : MonoBehaviour
         lastPos = transform.position;
 
         bool alive = health == null || health.IsAlive;
-        float volume = alive ? Mathf.Clamp01(speed / FullVolumeSpeed) * MaxVolume * GameAudio.Sfx : 0f;
+        float target = alive ? Mathf.Clamp01(speed / FullVolumeSpeed) * MaxVolume * GameAudio.Sfx : 0f;
+        float full = MaxVolume * Mathf.Max(0.0001f, GameAudio.Sfx);
+        volume = target > volume
+            ? Mathf.MoveTowards(volume, target, full / FadeInSeconds * dt)
+            : Mathf.MoveTowards(volume, target, full / FadeOutSeconds * dt);   // stopping: a quick fade, not a hard cut
+        if (target > 0.001f) pitch = Mathf.Lerp(MinPitch, MaxPitch, Mathf.Clamp01(speed / MaxSpeed));   // (the pitch holds while fading out)
 
-        if (volume < 0.005f)
+        if (volume < 0.003f)
         {
             if (src != null && src.isPlaying) src.Pause();
             return;
@@ -68,7 +76,7 @@ public class TankMoveSound : MonoBehaviour
         }
 
         src.volume = volume;
-        src.pitch = Mathf.Lerp(MinPitch, MaxPitch, Mathf.Clamp01(speed / MaxSpeed));
+        src.pitch = pitch;
         if (!src.isPlaying)
         {
             if (!started) src.time = Random.value * src.clip.length;   // (random start: two tanks shouldn't phase in lock-step)

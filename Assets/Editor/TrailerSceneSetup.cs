@@ -3,29 +3,35 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
-/// Tools > Trailer > Create Cold Open Scene
-/// Makes Assets/Scenes/TrailerColdOpen.unity from SampleScene (so the camera and 2D light setup match the game),
-/// removes the network/arena objects and adds the TrailerColdOpen director. Safe to run again: it never overwrites the scene.
+/// Tools > Trailer > ...
+/// Makes the trailer scenes from SampleScene (so the camera and 2D light setup match the game), removes the network/arena
+/// objects and adds the director component. Safe to run again: it never overwrites a scene that already exists.
 public static class TrailerSceneSetup
 {
     const string Source = "Assets/Scenes/SampleScene.unity";
-    const string Target = "Assets/Scenes/TrailerColdOpen.unity";
 
     [MenuItem("Tools/Trailer/Create Cold Open Scene")]
-    public static void Create()
+    public static void CreateColdOpen() =>
+        Create("Assets/Scenes/TrailerColdOpen.unity", "Trailer Cold Open", typeof(TrailerColdOpen), "Press Play. R replays; timings are fields on the 'Trailer Cold Open' object.");
+
+    [MenuItem("Tools/Trailer/Create Infinite Loading Scene")]
+    public static void CreateInfiniteLoading() =>
+        Create("Assets/Scenes/InfiniteLoading.unity", "Infinite Loading Screen", typeof(InfiniteLoadingScreen), "Press Play. Dot speed, text and colours are fields on the 'Infinite Loading Screen' object.");
+
+    static void Create(string target, string objectName, System.Type director, string doneMessage)
     {
         if (EditorApplication.isPlaying) { Debug.LogWarning("Exit Play mode first."); return; }
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
-        if (AssetDatabase.LoadAssetAtPath<SceneAsset>(Target) != null)
+        if (AssetDatabase.LoadAssetAtPath<SceneAsset>(target) != null)
         {
-            EditorSceneManager.OpenScene(Target);
-            Debug.Log("TrailerColdOpen scene already exists; opened it. Press Play (R replays).");
+            EditorSceneManager.OpenScene(target);
+            Debug.Log(target + " already exists; opened it.");
             return;
         }
 
-        if (!AssetDatabase.CopyAsset(Source, Target)) { Debug.LogError("Could not copy " + Source); return; }
-        var scene = EditorSceneManager.OpenScene(Target);
+        if (!AssetDatabase.CopyAsset(Source, target)) { Debug.LogError("Could not copy " + Source); return; }
+        var scene = EditorSceneManager.OpenScene(target);
 
         // Keep only the camera and the 2D light; everything else (walls, NetworkManager, MatchManager...) goes
         foreach (var root in scene.GetRootGameObjects())
@@ -34,11 +40,11 @@ public static class TrailerSceneSetup
             if (!keep) Object.DestroyImmediate(root);
         }
 
-        var director = new GameObject("Trailer Cold Open");
-        director.AddComponent<TrailerColdOpen>();
+        var go = new GameObject(objectName);
+        go.AddComponent(director);
 
         EditorSceneManager.SaveScene(scene);
-        Selection.activeGameObject = director;
-        Debug.Log("Created " + Target + ". Press Play. R replays; timings are fields on the 'Trailer Cold Open' object.");
+        Selection.activeGameObject = go;
+        Debug.Log("Created " + target + ". " + doneMessage);
     }
 }

@@ -40,7 +40,7 @@ public class TrailerColdOpen : MonoBehaviour
     [SerializeField] int plinkCount = 3;
     [SerializeField] float plinkInterval = 0.2f;
     [SerializeField] float damagePerPlink = 0.05f;         // fraction of red's health each weak shot takes (0.05 x 3 = 15%)
-    [SerializeField] int healthBarBiome = Levels.Desert;     // the health bar borrows this biome's colours: 0 Industrial, 1 Desert, 2 Ice, 3 Castle
+    [SerializeField] int healthBarBiome = Levels.Desert;     // the health bar's backing borrows this biome's wall colour: 0 Industrial, 1 Desert, 2 Ice, 3 Castle
     [SerializeField] float healthBarSeconds = 3f;          // red's health bar stays up this long once shown, then fades
     [SerializeField] float lastShotLandsAfter = 2f;        // pause after the last shot before the health bar appears (the bullet lands about 0.4 s in)
     [SerializeField] float redStare = 2f;                  // after the health bar appears, red does nothing for this long, then starts charging
@@ -60,12 +60,6 @@ public class TrailerColdOpen : MonoBehaviour
 
     [Header("Audio")]
     [SerializeField, Range(0f, 1f)] float shootVolume = 0.35f;
-
-    // The neon edge colour of each biome's retro look (same values as RetroStyle's Looks), used for the health bar outline
-    static readonly Color[] NeonEdge =
-    {
-        new Color(0.20f, 0.90f, 1.00f), new Color(1.00f, 0.55f, 0.15f), new Color(0.45f, 0.90f, 1.00f), new Color(1.00f, 0.30f, 0.90f),
-    };
 
     Camera cam;
     Image fade;
@@ -156,7 +150,7 @@ public class TrailerColdOpen : MonoBehaviour
         // Last shot lands, THEN the health bar appears, showing red barely lost anything
         yield return new WaitForSeconds(lastShotLandsAfter);
         var bar = Levels.Biomes[Mathf.Clamp(healthBarBiome, 0, Levels.Biomes.Length - 1)];
-        red.ShowHealthBar(healthBarSeconds, NeonEdge[Mathf.Clamp(healthBarBiome, 0, NeonEdge.Length - 1)], bar.wall);
+        red.ShowHealthBar(healthBarSeconds, Color.black, bar.wall);   // black outline; the backing borrows the biome's wall colour
 
         // Red just stares for a moment... then starts charging
         yield return new WaitForSeconds(redStare);
@@ -352,10 +346,12 @@ public class TrailerTank : MonoBehaviour
     Vector3 turretRest, recoil;
 
     // Health bar (same look as the game's: dark back, fill that goes red -> green, over the tank)
-    Image barOutline, barBack, barFill;   // screen-space UI, so the retro shader (a full-screen effect on the scene) doesn't touch it
+    Image barOutline, barBack, barFill, barDamage;   // screen-space UI, so the retro shader (a full-screen effect on the scene) doesn't touch it
     Color barOutlineColor = Color.white, barBackColor = new Color(0.05f, 0.05f, 0.08f, 1f);
-    float health = 1f, shownHealth = 1f, barTimer;
+    float health = 1f, barTimer;
     const float BarFadeTime = 0.25f;
+    const float DamageWipeSeconds = 0.6f;   // how long the red damage spot takes to wipe in, right to left
+    float damageReveal;                     // 0 = no red yet, 1 = the whole lost part is red
 
     // Muzzle flash
     SpriteRenderer flash;
@@ -481,6 +477,7 @@ public class TrailerTank : MonoBehaviour
         if (barBack == null) BuildBar();
         barOutlineColor = outline; barBackColor = new Color(back.r * 0.5f, back.g * 0.5f, back.b * 0.5f, 1f);   // (the biome's wall colour, darkened)
         barTimer = holdSeconds + BarFadeTime;
+        damageReveal = 0f;   // the red spot wipes in from the right
     }
 
     void BuildBar()
@@ -506,6 +503,7 @@ public class TrailerTank : MonoBehaviour
         barOutline = Part("HealthBar Outline", 0);
         barBack = Part("HealthBar Back", 1);
         barFill = Part("HealthBar Fill", 2);
+        barDamage = Part("HealthBar Damage", 3);   // (drawn on top of the fill)
     }
 
     const float RetroLines = 270f;   // the game's pixel grid (RetroStyle: height = 270 virtual lines)
@@ -523,11 +521,11 @@ public class TrailerTank : MonoBehaviour
         if (barBack == null) return;
         barTimer -= Time.deltaTime;
         bool show = barTimer > 0f && gameObject.activeInHierarchy;
-        barOutline.enabled = barBack.enabled = barFill.enabled = show;
+        barOutline.enabled = barBack.enabled = barFill.enabled = barDamage.enabled = show;
         if (!show) return;
 
-        shownHealth = Mathf.MoveTowards(shownHealth, health, 1.5f * Time.deltaTime);   // the bar slides down to the new value
-        float f = shownHealth;
+        float f = health;   // the fill is already at its final value; the damage then wipes in over the lost part
+        damageReveal = Mathf.MoveTowards(damageReveal, 1f, Time.deltaTime / DamageWipeSeconds);
         float a = Mathf.Clamp01(barTimer / BarFadeTime);
 
         // World size -> screen pixels, following the (zooming) camera
@@ -547,11 +545,19 @@ public class TrailerTank : MonoBehaviour
         float bottom = Mathf.Round(top.y / cell - backH * 0.5f);
         PlaceCells(barOutline, left - 1f, bottom - 1f, backW + 2f, backH + 2f, cell);
         PlaceCells(barBack, left, bottom, backW, backH, cell);
-        PlaceCells(barFill, left + 1f, bottom + 1f, fillW, fillH, cell);
+        PlaceCells(barFill, left + 1f, bottom + 1f, fillMax, fillH, cell);   // the green fill always spans the whole bar; the red wipes over it
+
+        // Red spot: covers the lost part of the bar. It wipes in from the right edge over the green, up to where the health now ends.
+        float lostW = fillMax - fillW;
+        float redW = Mathf.Round(lostW * Mathf.SmoothStep(0f, 1f, damageReveal));
+        barDamage.enabled = redW >= 1f;
+        PlaceCells(barDamage, left + 1f + fillMax - redW, bottom + 1f, Mathf.Max(1f, redW), fillH, cell);
+        var red = new Color(0.85f, 0.1f, 0.1f); red.a = a; barDamage.color = red;
 
         var back = barBackColor; back.a = a; barBack.color = back;
         var outline = barOutlineColor; outline.a = a; barOutline.color = outline;
-        var fill = Color.Lerp(new Color(0.9f, 0.2f, 0.2f), new Color(0.3f, 0.9f, 0.4f), f); fill.a = a;
+        float shown = 1f - (1f - f) * Mathf.SmoothStep(0f, 1f, damageReveal);   // the health the bar is showing right now (full, until the red wipes in)
+        var fill = Color.Lerp(new Color(0.9f, 0.2f, 0.2f), new Color(0.3f, 0.9f, 0.4f), shown); fill.a = a;
         barFill.color = fill;
     }
 
