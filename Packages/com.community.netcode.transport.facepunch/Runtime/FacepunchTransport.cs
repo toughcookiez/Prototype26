@@ -30,7 +30,7 @@ namespace Netcode.Transports.Facepunch
         [Tooltip("When in play mode, this will display your Steam ID.")]
         [SerializeField] private ulong userSteamId;
 
-        private LogLevel LogLevel => NetworkManager.Singleton.LogLevel;
+        private LogLevel LogLevel => NetworkManager.Singleton != null ? NetworkManager.Singleton.LogLevel : LogLevel.Nothing;   // (null while the game is quitting)
 
         private class Client
         {
@@ -42,6 +42,7 @@ namespace Netcode.Transports.Facepunch
 
         protected override void OnEarlyUpdate()
         {
+            if (!SteamClient.IsValid) return;
             SteamClient.RunCallbacks();
 
             if (!m_SteamInitialized && SteamClient.IsValid)
@@ -71,7 +72,7 @@ namespace Netcode.Transports.Facepunch
 
         public override void DisconnectRemoteClient(ulong clientId)
         {
-            if (connectedClients.TryGetValue(clientId, out Client user))
+            if (connectedClients != null && connectedClients.TryGetValue(clientId, out Client user))
             {
                 // Flush any pending messages before closing the connection
                 user.connection.Flush();
@@ -128,17 +129,26 @@ namespace Netcode.Transports.Facepunch
 
                 connectionManager?.Close();
                 socketManager?.Close();
-                SteamClient.Shutdown();
+                // (Steam itself is owned by SteamBackend, which shuts it down on quit. Shutting it down here broke hosting again
+                // after cancelling a lobby: every later Steam call hit a null interface.)
             }
             catch (Exception e)
             {
                 if (LogLevel <= LogLevel.Error)
                     Debug.LogError($"[{nameof(FacepunchTransport)}] - Caught an exception while shutting down: {e}");
             }
+            finally
+            {
+                // Forget the closed managers, so a later session (e.g. hosting after having been a client) doesn't poll dead ones
+                connectionManager = null;
+                socketManager = null;
+                connectedClients?.Clear();
+            }
         }
 
         public override void Send(ulong clientId, ArraySegment<byte> data, NetworkDelivery delivery)
         {
+		        if (connectedClients == null) return;
 	        var sendType = NetworkDeliveryToSendType(delivery);
 
 	        if (clientId == ServerClientId)

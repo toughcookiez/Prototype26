@@ -90,7 +90,7 @@ public class SteamBackend : MonoBehaviour
 
     void Update()
     {
-        if (!Ready) return;
+        if (!Ready || !SteamClient.IsValid) return;
         SteamClient.RunCallbacks();
 
         // Leave the Steam lobby when the match ends or the connection drops
@@ -227,7 +227,7 @@ public class SteamBackend : MonoBehaviour
         if (lobby != null) { try { lobby.Value.Leave(); } catch (System.Exception) { } }
         lobby = null;
         LobbyCode = null;
-        if (Ready) SteamFriends.ClearRichPresence();
+        if (Ready && SteamClient.IsValid) { try { SteamFriends.ClearRichPresence(); } catch (System.Exception) { } }
     }
 
     /// Opens Steam's "invite a friend" window for the current lobby.

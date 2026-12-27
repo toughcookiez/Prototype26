@@ -141,25 +141,55 @@ public partial class MainMenuUI : MonoBehaviour
         var outline = title.gameObject.AddComponent<Outline>();
         outline.effectColor = new Color(0.03f, 0.04f, 0.02f, 1f); outline.effectDistance = new Vector2(4, -4);
 
-        // Label strip under the title (dark text on a khaki strip, like a stencilled crate label)
-        // (text is large on purpose: the retro shader renders at 270 lines, so small text would turn to mush)
-        var strip = Box(titleRect, "Strip", new Vector2(0, -150), new Vector2(640, 60), Khaki);
-        strip.sprite = round; strip.type = Image.Type.Sliced;
-        StripText(Rect(titleRect, "Tagline", new Vector2(0, -150), new Vector2(640, 60)), "TINY ARMORED NOISY KARTS", 44, Ink, Khaki);
+        // Buttons (JOIN GAME opens the lobby code window, built last below so it draws on top)
+        MakeButton("FIND MATCH", new Vector2(0, 60), Amber, FindMatch);
+        MakeButton("HOST GAME", new Vector2(0, -60), Khaki, () => net?.Host());
+        MakeButton("JOIN GAME", new Vector2(0, -180), Khaki, OpenJoinWindow);
+        MakeButton("QUIT", new Vector2(0, -300), Steel, Quit);
 
-        // Buttons and the address box
-        MakeButton("FIND MATCH", new Vector2(0, 20), Amber, FindMatch);
-        MakeButton("HOST GAME", new Vector2(0, -80), Khaki, () => net?.Host());
-        BuildAddressField(new Vector2(0, -180));
-        MakeButton("JOIN GAME", new Vector2(0, -280), Khaki, TryJoin);
-        MakeButton("QUIT", new Vector2(0, -380), Steel, Quit);
-
-        var hint = Rect(root.transform, "Hint", new Vector2(0, -492), new Vector2(1700, 50));
+        var hint = Rect(root.transform, "Hint", new Vector2(0, -515), new Vector2(1700, 50));
         AddText(hint, "WASD MOVE  |  MOUSE AIM  |  CLICK FIRE  |  SHIFT DASH", 40, FontStyle.Bold, new Color(Khaki.r, Khaki.g, Khaki.b, 0.7f));
         var ver = Rect(root.transform, "Version", new Vector2(820, -492), new Vector2(240, 44));
         AddText(ver, "REV 0.1", 36, FontStyle.Bold, new Color(Khaki.r, Khaki.g, Khaki.b, 0.5f)).alignment = TextAnchor.MiddleRight;
         var tag = Rect(root.transform, "Sector", new Vector2(-760, -492), new Vector2(500, 44));
         AddText(tag, "SECTOR 07 // GRID 4F", 36, FontStyle.Bold, new Color(Khaki.r, Khaki.g, Khaki.b, 0.5f)).alignment = TextAnchor.MiddleLeft;
+
+        BuildJoinWindow();
+    }
+
+    GameObject joinWindow;
+
+    /// The lobby code window: a dimmed screen with a steel panel holding the code field, a JOIN and a CANCEL button.
+    void BuildJoinWindow()
+    {
+        var dim = Box(root.transform, "Join Window", Vector2.zero, Vector2.zero, new Color(0, 0, 0, 0.7f));
+        Stretch(dim.rectTransform);
+        dim.raycastTarget = true;   // blocks the menu buttons behind it
+        joinWindow = dim.gameObject;
+
+        var frame = Box(dim.transform, "Frame", Vector2.zero, new Vector2(700, 540), Khaki);
+        frame.sprite = round; frame.type = Image.Type.Sliced;
+        var plate = Box(frame.transform, "Plate", Vector2.zero, new Vector2(682, 522), Plate);
+        plate.sprite = round; plate.type = Image.Type.Sliced;
+        AddText(Rect(dim.transform, "Heading", new Vector2(0, 200), new Vector2(640, 80)), "JOIN GAME", 70, FontStyle.Bold, Amber);
+
+        BuildAddressField(new Vector2(0, 80), dim.transform);
+        MakeButton("JOIN", new Vector2(0, -40), Amber, TryJoin, dim.transform);
+        MakeButton("CANCEL", new Vector2(0, -150), Steel, CloseJoinWindow, dim.transform);
+        joinWindow.SetActive(false);
+    }
+
+    void OpenJoinWindow()
+    {
+        joinWindow.SetActive(true);
+        address.text = "";
+        address.ActivateInputField();
+    }
+
+    void CloseJoinWindow()
+    {
+        joinWindow.SetActive(false);
+        address.DeactivateInputField();
     }
 
     /// Hazard-stripe bands along the top and bottom edges, and khaki corner brackets (shared by the menu and the lobby).
@@ -211,9 +241,47 @@ public partial class MainMenuUI : MonoBehaviour
         border.gameObject.AddComponent<MenuButton>().Init(fill, text, lampL, lampR, color, Plate, Khaki, onClick);
     }
 
-    void BuildAddressField(Vector2 pos)
+    /// A square icon button (two sheets of paper) that copies the text to the clipboard and flashes "COPIED!" under itself.
+    void MakeCopyButton(Transform parent, Vector2 pos, string copyText)
     {
-        var border = Box(root.transform, "Address", pos, new Vector2(520, 80), new Color(Steel.r, Steel.g, Steel.b, 0.5f));
+        var border = Box(parent, "Copy Code", pos, new Vector2(96, 96), Khaki);
+        border.sprite = round; border.type = Image.Type.Sliced; border.raycastTarget = true;
+        var fill = Box(border.transform, "Fill", Vector2.zero, new Vector2(84, 84), Plate);
+        fill.sprite = round; fill.type = Image.Type.Sliced;
+
+        // Icon: the back sheet shows only its top and left edges, the front sheet is solid with three lines of "text" on it
+        Box(fill.transform, "Back Top", new Vector2(-7, 26.5f), new Vector2(36, 5), Khaki);
+        Box(fill.transform, "Back Left", new Vector2(-22.5f, 7), new Vector2(5, 44), Khaki);
+        Box(fill.transform, "Front", new Vector2(7, -7), new Vector2(36, 44), Khaki);
+        foreach (var dy in new[] { 9f, -1f, -11f })
+            Box(fill.transform, "Line", new Vector2(7, -7 + dy), new Vector2(22, 4), Ink);
+
+        var done = AddText(Rect(parent, "Copied", pos + new Vector2(0, -74), new Vector2(240, 44)), "COPIED!", 36, FontStyle.Bold, Amber);
+        done.gameObject.SetActive(false);
+
+        // MenuButton wants a label and two lamps; this button has no use for them, so give it hidden stand-ins
+        var dummy = AddText(Rect(fill.transform, "Unused", Vector2.zero, Vector2.zero), "", 10, FontStyle.Normal, Khaki);
+        var lampL = Box(fill.transform, "Lamp L", Vector2.zero, Vector2.zero, Khaki);
+        var lampR = Box(fill.transform, "Lamp R", Vector2.zero, Vector2.zero, Khaki);
+        border.gameObject.AddComponent<MenuButton>().Init(fill, dummy, lampL, lampR, Khaki, Plate, Khaki, () =>
+        {
+            GUIUtility.systemCopyBuffer = copyText;
+            StopCoroutine(nameof(HideCopied));
+            copiedLabel = done; done.gameObject.SetActive(true);
+            StartCoroutine(nameof(HideCopied));
+        });
+    }
+
+    Text copiedLabel;
+    System.Collections.IEnumerator HideCopied()
+    {
+        yield return new WaitForSecondsRealtime(1.5f);
+        if (copiedLabel != null) copiedLabel.gameObject.SetActive(false);
+    }
+
+    void BuildAddressField(Vector2 pos, Transform parent)
+    {
+        var border = Box(parent, "Address", pos, new Vector2(520, 80), new Color(Steel.r, Steel.g, Steel.b, 0.5f));
         border.sprite = round; border.type = Image.Type.Sliced; border.raycastTarget = true;
         addressBorder = border;
         var fill = Box(border.transform, "Fill", Vector2.zero, new Vector2(508, 68), new Color(0.05f, 0.06f, 0.04f, 0.97f));
@@ -490,7 +558,7 @@ public partial class MainMenuUI : MonoBehaviour
         {
             waitingText.text = "WAITING FOR OPPONENT" + Dots();
             waitingText.color = Color.white;
-            subText.text = lobbyHasCode ? "TELL A FRIEND TO JOIN WITH THIS CODE" : "TELL A FRIEND TO JOIN WITH THIS ADDRESS";
+            subText.text = lobbyHasCode ? "LOBBY CODE:" : "LOBBY ADDRESS:";
             p2Status.text = "WAITING..."; p2Status.color = Contrast(new Color(1, 1, 1, 0.45f));
             p2Border.color = new Color(Steel.r, Steel.g, Steel.b, 0.5f);
 
@@ -565,8 +633,7 @@ public partial class MainMenuUI : MonoBehaviour
             pillFill.sprite = round; pillFill.type = Image.Type.Sliced;
             var codeText = AddText(Rect(pillFill.transform, "Text", Vector2.zero, new Vector2(740, 84)), shown, lobbyHasCode ? 84 : 64, FontStyle.Bold, Khaki);
             if (lobbyHasCode) codeText.text = string.Join(" ", shown.ToCharArray());   // spaced out so it is easy to read out loud
-            AddText(Rect(parent, "Address", new Vector2(0, 130), new Vector2(1400, 50)),
-                steamCode ? "ONLINE VIA STEAM  -  OR FRIENDS CAN USE JOIN GAME IN STEAM" : "", 36, FontStyle.Bold, new Color(1, 1, 1, 0.4f));
+            MakeCopyButton(parent, new Vector2(444, 210), shown);
         }
 
         // Player cards
@@ -635,6 +702,9 @@ public partial class MainMenuUI : MonoBehaviour
         // The hint disappears as soon as you click into the box (except the red "invalid" flash)
         addressPlaceholder.color = invalidTimer > 0f ? Rust
             : address.isFocused ? new Color(Khaki.r, Khaki.g, Khaki.b, 0f) : new Color(Khaki.r, Khaki.g, Khaki.b, 0.35f);
+
+        if (joinWindow != null && joinWindow.activeSelf && UnityEngine.InputSystem.Keyboard.current != null
+            && UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame) CloseJoinWindow();
 
         AnimateBackdrop(menuBackdrop);
 
