@@ -162,20 +162,22 @@ public partial class MainMenuUI : MonoBehaviour
     /// The lobby code window: a dimmed screen with a steel panel holding the code field, a JOIN and a CANCEL button.
     void BuildJoinWindow()
     {
-        var dim = Box(root.transform, "Join Window", Vector2.zero, Vector2.zero, new Color(0, 0, 0, 0.7f));
+        var dim = Box(root.transform, "Join Window", Vector2.zero, Vector2.zero, new Color(0, 0, 0, 0f));   // no dimming: the retro shader posterizes the screen, so darkening the menu behind makes it look muddy
         Stretch(dim.rectTransform);
-        dim.raycastTarget = true;   // blocks the menu buttons behind it
+        dim.raycastTarget = true;   // (invisible, but) blocks the menu buttons behind it
         joinWindow = dim.gameObject;
 
-        var frame = Box(dim.transform, "Frame", Vector2.zero, new Vector2(700, 540), Khaki);
+        // Sits low on the screen, so it covers all the menu buttons (not the title)
+        var shift = new Vector2(0, -125);
+        var frame = Box(dim.transform, "Frame", shift, new Vector2(700, 560), Khaki);
         frame.sprite = round; frame.type = Image.Type.Sliced;
-        var plate = Box(frame.transform, "Plate", Vector2.zero, new Vector2(682, 522), Plate);
+        var plate = Box(frame.transform, "Plate", Vector2.zero, new Vector2(682, 542), Plate);
         plate.sprite = round; plate.type = Image.Type.Sliced;
-        AddText(Rect(dim.transform, "Heading", new Vector2(0, 200), new Vector2(640, 80)), "JOIN GAME", 70, FontStyle.Bold, Amber);
+        AddText(Rect(dim.transform, "Heading", new Vector2(0, 200) + shift, new Vector2(640, 80)), "JOIN GAME", 70, FontStyle.Bold, Amber);
 
-        BuildAddressField(new Vector2(0, 80), dim.transform);
-        MakeButton("JOIN", new Vector2(0, -40), Amber, TryJoin, dim.transform);
-        MakeButton("CANCEL", new Vector2(0, -150), Steel, CloseJoinWindow, dim.transform);
+        BuildAddressField(new Vector2(0, 80) + shift, dim.transform);
+        MakeButton("JOIN", new Vector2(0, -40) + shift, Amber, TryJoin, dim.transform);
+        MakeButton("CANCEL", new Vector2(0, -150) + shift, Steel, CloseJoinWindow, dim.transform);
         joinWindow.SetActive(false);
     }
 
@@ -597,7 +599,7 @@ public partial class MainMenuUI : MonoBehaviour
         InitAssets();
         bool host = nm.IsServer;
         var p1Color = TankController.ColorFor(0);
-        var p2Color = TankController.ColorFor(host ? 1UL : nm.LocalClientId);
+        var p2Color = TankController.ColorFor(1);
         var grey = new Color(Steel.r, Steel.g, Steel.b, 0.5f);
 
         lobbyRoot = NewCanvas("Lobby", 450);
@@ -691,6 +693,8 @@ public partial class MainMenuUI : MonoBehaviour
     void Animate()
     {
         float t = Time.unscaledTime, dt = Time.unscaledDeltaTime;
+
+        address.interactable = !OptionsOpen;   // no typing into the join window behind the options window
 
         // The code box lights up while you are typing in it
         focusK = Mathf.MoveTowards(focusK, address.isFocused ? 1f : 0f, dt * 8f);
@@ -979,6 +983,7 @@ public partial class MainMenuUI : MonoBehaviour
 public class MenuButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
 {
     Image fill, lampL, lampR;
+    CanvasGroup group;
     Text label;
     Color color, idle, labelColor;
     Action onClick;
@@ -992,8 +997,26 @@ public class MenuButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
 
     void OnDisable() { hover = false; k = 0f; }
 
+    /// While the options window is open only its own buttons work; every other menu, lobby and game over button is dead.
+    bool Blocked
+    {
+        get
+        {
+            if (!MainMenuUI.OptionsOpen) return false;
+            var c = GetComponentInParent<Canvas>();
+            return c == null || c.rootCanvas.name != "Options";
+        }
+    }
+
     void Update()
     {
+        bool blocked = Blocked;
+        if (blocked) hover = false;
+        if (blocked || group != null)   // hide the whole button (frame, plate, label) while the options window is open
+        {
+            if (group == null) group = gameObject.AddComponent<CanvasGroup>();
+            group.alpha = blocked ? 0f : 1f;
+        }
         k = Mathf.MoveTowards(k, hover ? 1f : 0f, Time.unscaledDeltaTime * 12f);
         float ease = k * k * (3f - 2f * k);
         fill.color = Color.Lerp(idle, new Color(0.43f, 0.46f, 0.39f, 1f), ease);   // same steel hover fill on every button (only the frame colour differs)
@@ -1001,7 +1024,7 @@ public class MenuButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         lampL.color = lampR.color = new Color(1f, 0.98f, 0.88f, ease);   // light squares beside the text
     }
 
-    public void OnPointerEnter(PointerEventData e) { hover = true; Sfx.CardHover(); }
+    public void OnPointerEnter(PointerEventData e) { if (Blocked) return; hover = true; Sfx.CardHover(); }
     public void OnPointerExit(PointerEventData e) => hover = false;
-    public void OnPointerClick(PointerEventData e) { Sfx.Back(); onClick?.Invoke(); }
+    public void OnPointerClick(PointerEventData e) { if (Blocked) return; Sfx.Back(); onClick?.Invoke(); }
 }

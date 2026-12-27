@@ -49,13 +49,14 @@ public partial class MainMenuUI
         var parent = optRoot.transform;
 
         // Dim everything behind (and block clicks on it)
-        var dim = Box(parent, "Dim", Vector2.zero, Vector2.zero, new Color(0.03f, 0.04f, 0.02f, 1f));   // only a light dim: a heavy one flattens the arena behind (the shader finds its neon edges from contrast)
+        var dim = Box(parent, "Dim", Vector2.zero, Vector2.zero, new Color(0.03f, 0.04f, 0.02f, LobbyOpen || !connected ? 0f : 0.45f));   // no dim over the menu and lobby (the shader posterizes it into mud); a light one over the arena: a heavy one flattens the arena behind (the shader finds its neon edges from contrast)
         Stretch(dim.rectTransform);
         dim.raycastTarget = true;
 
-        var border = Box(parent, "Panel", Vector2.zero, new Vector2(1100, 840), new Color(Khaki.r, Khaki.g, Khaki.b, 0.7f));
+        // Wide enough to cover the lobby cards behind it, but it stops above the START / CANCEL buttons (their top edge is at y -402): x +-650, y 420 down to -385
+        var border = Box(parent, "Panel", new Vector2(0, 17.5f), new Vector2(1300, 805), new Color(Khaki.r, Khaki.g, Khaki.b, 0.7f));
         border.sprite = round; border.type = Image.Type.Sliced;
-        var fill = Box(border.transform, "Fill", Vector2.zero, new Vector2(1088, 828), new Color(0.07f, 0.08f, 0.05f, 1f));
+        var fill = Box(border.transform, "Fill", Vector2.zero, new Vector2(1288, 793), new Color(0.07f, 0.08f, 0.05f, 1f));
         fill.sprite = round; fill.type = Image.Type.Sliced;
 
         var title = AddText(Rect(parent, "Title", new Vector2(0, 320), new Vector2(1000, 120)), "OPTIONS", 110, FontStyle.Bold, Color.white);
